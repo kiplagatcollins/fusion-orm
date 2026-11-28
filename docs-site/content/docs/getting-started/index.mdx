@@ -1,0 +1,24 @@
+---
+title: Getting Started
+description: Install fusion-orm, open a database, and run your first queries.
+---
+
+fusion-orm is a single Go module: `github.com/kiplagatcollins/fusion-orm`
+(Go 1.27+). It ships two dialects — pure-Go SQLite and PostgreSQL via
+`pgx/v5` — and everything else (migrations, prepared statements, hooks) is
+in-tree.
+
+<Cards>
+  <Card href="/docs/getting-started/installation" title="Installation">
+    `go get` the module and pick a driver.
+  </Card>
+  <Card href="/docs/getting-started/quick-start" title="Quick start">
+    Open, migrate, create, query — in one page.
+  </Card>
+  <Card href="/docs/getting-started/connecting" title="Connecting">
+    Dialectors, DSNs, and `Config` at open time.
+  </Card>
+  <Card href="/docs/getting-started/layer-model" title="The layer model">
+    How clause → dialect → schema → session fit together.
+  </Card>
+</Cards>

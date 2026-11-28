@@ -1,0 +1,153 @@
+---
+title: Select & Distinct
+description: Column projection, aggregate scalars, map scanning, and DISTINCT.
+---
+
+## Select
+
+```go
+<!-- src: chainable_api.go:118 -->
+// Select restricts the selected columns. A single comma-separated string is
+// split into columns.
+func (db *DB) Select(columns ...string) *DB
+```
+
+Two call shapes do the same thing — arguments, or one comma-separated
+string:
+
+```go
+db.Model(&crudUser{}).Select("name", "age")
+db.Model(&crudUser{}).Select("name, age")
+```
+
+Both render the same projection. The rule for how each entry is rendered
+lives in the `Select` clause builder:
+
+```go
+<!-- src: clause/query.go:24 -->
+for i, col := range s.Columns {
+	if i > 0 {
+		b.WriteString(", ")
+	}
+	if strings.ContainsAny(col, "( )") {
+		b.WriteString(col)
+	} else {
+		b.WriteQuoted(col)
+	}
+}
+```
+
+Plain column names are identifier-quoted; anything containing a space or
+parenthesis — aggregates, expressions, aliases — is written **verbatim**.
+Dotted names quote each segment (`"users"."name"`), which is how joined
+relations select their columns.
+
+```go
+<!-- src: clause/clause_test.go:35 -->
+{
+	"select", Select{Columns: []string{"id", "users.name"}},
+	`SELECT "id", "users"."name"`, `SELECT "id", "users"."name"`, nil,
+},
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT "id", "users"."name"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT "id", "users"."name"
+```
+
+<Callout type="warn" title="Quoting is trust boundary">
+Because an entry with spaces bypasses quoting, never interpolate user input
+into a `Select` string — project columns from a fixed set.
+</Callout>
+
+## Aggregates into a scalar
+
+The verbatim rule is what lets `Select` carry an aggregate expression. Scan
+it into a scalar:
+
+```go
+<!-- src: scan_test.go:65 -->
+var total int64
+if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
+	t.Errorf("scalar Scan = %d, %v", total, err)
+}
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT COUNT(*) AS total FROM "crud_users"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT COUNT(*) AS total FROM "crud_users"
+```
+
+The same shape works for `SUM(...)`, `MIN(...)`, `MAX(...)`, and `AVG(...)`
+— any single-value aggregate. This is also the building block for grouped
+aggregates today; see [GROUP BY & HAVING](/docs/querying/group-by-having).
+
+## Scanning into a map
+
+With a reduced projection, scan the row into a `map[string]any` instead of
+a struct:
+
+```go
+<!-- src: crud_test.go:224 -->
+var mapped map[string]any
+if err := db.Model(&crudUser{}).Select("name, age").Find(&mapped).Error; err != nil {
+	t.Fatalf("map Find: %v", err)
+}
+if mapped["name"] == nil {
+	t.Errorf("map = %v", mapped)
+}
+```
+
+`Scan` accepts a pointer to a struct, a slice of structs, a map, or a bare
+scalar — the destination decides the scanning strategy.
+
+## Distinct
+
+```go
+<!-- src: chainable_api.go:134 -->
+// Distinct adds DISTINCT to the SELECT clause.
+func (db *DB) Distinct() *DB
+```
+
+`Distinct` preserves any columns already selected on the chain and flips
+the flag on the `select` clause:
+
+```go
+<!-- src: clause/clause_test.go:38 -->
+{
+	"select distinct", Select{Columns: []string{"id"}, Distinct: true},
+	`SELECT DISTINCT "id"`, `SELECT DISTINCT "id"`, nil,
+},
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT DISTINCT "id"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT DISTINCT "id"
+```
+
+Order of calls does not matter: `Select("id").Distinct()` and
+`Distinct().Select("id")` both keep the columns and set the flag, because
+each call re-reads the previous `select` clause before overwriting it.
+
+## Next
+
+<Cards>
+  <Card href="/docs/querying/group-by-having" title="GROUP BY & HAVING">
+    Grouped aggregates while `Group()` is not implemented.
+  </Card>
+  <Card href="/docs/querying/raw-sql" title="Raw SQL & DryRun">
+    `Scan`, `Row`, and `Rows` in depth.
+  </Card>
+  <Card href="/docs/querying/conditions" title="Conditions">
+    Narrow what the projection returns.
+  </Card>
+</Cards>

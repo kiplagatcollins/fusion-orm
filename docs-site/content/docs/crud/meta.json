@@ -1,0 +1,4 @@
+{
+  "title": "CRUD",
+  "pages": ["index", "create", "query", "update", "delete", "save", "upsert", "aggregation"]
+}

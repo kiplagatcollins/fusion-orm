@@ -1,0 +1,4 @@
+{
+  "title": "API Reference",
+  "pages": ["index", "chainable-methods", "finisher-methods", "config-reference", "clause-types", "errors-reference", "schema-symbols"]
+}

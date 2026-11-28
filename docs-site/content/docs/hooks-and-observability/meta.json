@@ -1,0 +1,4 @@
+{
+  "title": "Hooks & Observability",
+  "pages": ["index", "model-hooks", "query-hooks", "logging"]
+}

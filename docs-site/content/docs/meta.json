@@ -1,0 +1,25 @@
+{
+  "title": "fusion-orm",
+  "defaultOpen": true,
+  "pages": [
+    "index",
+    "getting-started",
+    "core-concepts",
+    "models",
+    "querying",
+    "crud",
+    "relations",
+    "soft-delete",
+    "transactions",
+    "errors",
+    "hooks-and-observability",
+    "prepared-statements",
+    "callbacks-and-plugins",
+    "generics",
+    "dialects",
+    "migrations",
+    "architecture",
+    "api-reference",
+    "changelog"
+  ]
+}

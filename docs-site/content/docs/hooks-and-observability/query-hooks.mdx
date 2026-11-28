@@ -1,0 +1,238 @@
+---
+title: Query hooks
+description: Wrap every executed statement with QueryHook — observe SQL, duration, and errors, and propagate context from before to after.
+---
+
+Where model hooks run per row inside CRUD chains, **query hooks** run once
+per executed statement — every `Exec`, `Query`, and `QueryRow` the ORM
+performs, raw SQL included. This is the seam for metrics, distributed
+tracing, and audit logs.
+
+```go
+<!-- src: hook.go:64-69 (doc comment) -->
+// QueryHook observes statements around execution. BeforeQuery may replace the
+// context used for the I/O call; AfterQuery receives the completed event.
+type QueryHook interface {
+	BeforeQuery(ctx context.Context, event *QueryEvent) context.Context
+	AfterQuery(ctx context.Context, event *QueryEvent)
+}
+```
+
+Two methods, in order:
+
+1. **`BeforeQuery`** runs before the I/O call. Whatever context it returns
+   is the context the statement actually executes under.
+2. **`AfterQuery`** runs after execution completes, with the event filled
+   in. It fires even when the statement failed.
+
+## QueryEvent
+
+```go
+<!-- src: hook.go:51-62 -->
+// QueryEvent carries the details of one executed statement to QueryHooks.
+// Vars are the bound parameters; RowsAffected is -1 when unknown.
+type QueryEvent struct {
+	Context      context.Context
+	SQL          string
+	Vars         []any
+	RowsAffected int64
+	Error        error
+	StartTime    time.Time
+	Duration     time.Duration
+	Statement    *Statement
+}
+```
+
+- **`Vars`** contains the bound parameters. Treat them as secrets: the
+  built-in `SlogQueryHook` deliberately never logs them (see below).
+- **`RowsAffected`** is `-1` when unknown — queries that return rows
+  (`Query`/`QueryRow`) do not report a count, and a failed `Exec` may not
+  either.
+- **`Duration`** and **`Error`** are only meaningful in `AfterQuery`.
+- **`Statement`** points at the executing chain's statement.
+
+## The execution path
+
+Every I/O call builds an event, fans out to `BeforeQuery`, executes, then
+fans out to `AfterQuery` through `finishQuery` — which traces the statement
+through the logger *before* invoking hooks:
+
+```go
+<!-- src: query_hook.go:26-37 -->
+func finishQuery(db *DB, ctx context.Context, event *QueryEvent, begin time.Time, rows int64, err error) {
+	event.Context = ctx
+	event.RowsAffected = rows
+	event.Error = err
+	event.Duration = time.Since(begin)
+	trace(db, ctx, begin, event.SQL, event.Vars, err)
+	for _, hook := range db.QueryHooks {
+		if hook != nil {
+			hook.AfterQuery(ctx, event)
+		}
+	}
+}
+```
+
+Hooks run in registration order. `Exec` populates `RowsAffected` from the
+`sql.Result`; `Query` and `QueryRow` leave it at `-1`.
+
+<Callout type="warn" title="QueryRow events carry no error">
+`QueryRow` defers its error until `row.Scan`, so the event an `AfterQuery`
+hook sees for a row query has `Error == nil` and `RowsAffected == -1`
+regardless of what the database returned. Only `Exec` and `Query` report
+their error in the event.
+</Callout>
+
+## Installing a hook
+
+Two ways. The `QueryHook` chainable appends to a derivative's config
+(copy-on-write — the receiver is untouched):
+
+```go
+<!-- src: query_hook.go:101-108 -->
+// QueryHook registers an observability hook on a derivative session.
+func (db *DB) QueryHook(hook QueryHook) *DB {
+	tx := db.getInstance()
+	config := *tx.Config
+	config.QueryHooks = append(append([]QueryHook(nil), config.QueryHooks...), hook)
+	tx.Config = &config
+	return tx
+}
+```
+
+```go
+<!-- src: query_hook_test.go:32-36 -->
+tx := db.QueryHook(hook).Exec(`CREATE TABLE hook_users (id INTEGER PRIMARY KEY, name TEXT)`)
+if tx.Error != nil {
+	t.Fatal(tx.Error)
+}
+if err := db.QueryHook(hook).Exec(`INSERT INTO hook_users (name) VALUES (?)`, "alice").Error; err != nil {
+```
+
+Or register globally through the config before `Open`:
+
+```go
+<!-- src: fusion.go:83-84 -->
+// QueryHooks observes statements around execution.
+QueryHooks []QueryHook
+```
+
+```go
+<!-- src: (doc comment) -->
+db, err := fusion.Open(sqlite.Open("app.db"),
+	&fusion.Config{QueryHooks: []fusion.QueryHook{hook}})
+```
+
+## A counting hook, end to end
+
+```go
+<!-- src: example_test.go:165-175 -->
+type countingQueryHook struct {
+	calls int
+}
+
+func (h *countingQueryHook) BeforeQuery(ctx context.Context, _ *fusion.QueryEvent) context.Context {
+	return ctx
+}
+
+func (h *countingQueryHook) AfterQuery(context.Context, *fusion.QueryEvent) {
+	h.calls++
+}
+```
+
+```go
+<!-- src: example_test.go:158-162 -->
+hook := &countingQueryHook{}
+db := e.session.QueryHook(hook)
+exampleMust(db.Create(&exampleUser{Name: "Ada"}).Error)
+fmt.Println(hook.calls > 0)
+// Output: true
+```
+
+## Context propagation
+
+`BeforeQuery`'s return value is not decoration: it becomes the context of
+the I/O call **and** the context handed to `AfterQuery`. This is how you
+move span handles or deadlines from before to after without globals.
+
+```go
+<!-- src: query_hook_test.go:19-22 -->
+func (h *testQueryHook) BeforeQuery(ctx context.Context, event *QueryEvent) context.Context {
+	h.before = append(h.before, event.SQL)
+	return context.WithValue(ctx, hookKey{}, "propagated")
+}
+```
+
+```go
+<!-- src: query_hook_test.go:51-53 -->
+if last.Context.Value(hookKey{}) != "propagated" {
+	t.Error("BeforeQuery context did not reach AfterQuery")
+}
+```
+
+If a hook returns a nil context, the engine substitutes `context.TODO()`.
+
+## SlogQueryHook: built-in structured logging
+
+`SlogQueryHook` logs each completed statement through `log/slog` at the
+level you choose:
+
+```go
+<!-- src: query_hook.go:75-80 -->
+// SlogQueryHook logs completed statements through log/slog without recording
+// bound parameter values.
+type SlogQueryHook struct {
+	Logger *slog.Logger
+	Level  slog.Level
+}
+```
+
+```go
+<!-- src: query_hook.go:90-98 -->
+attrs := []any{
+	"sql", event.SQL,
+	"duration_ms", float64(event.Duration.Microseconds()) / 1000,
+	"rows", event.RowsAffected,
+}
+if event.Error != nil {
+	attrs = append(attrs, "error", event.Error.Error())
+}
+h.Logger.Log(nonNilContext(ctx), h.Level, "query", attrs...)
+```
+
+Setup:
+
+```go
+<!-- src: query_hook_test.go:66 -->
+hook := &SlogQueryHook{Logger: slog.New(slog.NewTextHandler(&out, nil)), Level: slog.LevelInfo}
+```
+
+**It never logs bound parameters.** The event's `Vars` are dropped at the
+door; only SQL text, duration, row count, and error string reach the
+handler. The test suite proves the guarantee by executing a secret-looking
+bind value and asserting it is absent from the output:
+
+```go
+<!-- src: query_hook_test.go:67,73-75 -->
+if err := db.QueryHook(hook).Exec(`INSERT INTO slog_users (name) VALUES (?)`, "secret-value").Error; err == nil {
+	t.Fatal("expected error for missing table")
+}
+if strings.Contains(out.String(), "secret-value") {
+	t.Errorf("bound parameter leaked: %q", out.String())
+}
+```
+
+The zero value of `Level` is `slog.LevelInfo` (slog's own zero), so set
+`Level` explicitly when you want a different gate. A nil `Logger` makes the
+hook a no-op.
+
+## Next
+
+<Cards>
+  <Card href="/docs/hooks-and-observability/logging" title="Logging & slow queries">
+    The `logger.Interface` surface, level gating, and slow-SQL traces.
+  </Card>
+  <Card href="/docs/core-concepts/sessions-context" title="Sessions & context">
+    Scoping hooks to a session via copy-on-write config.
+  </Card>
+</Cards>

@@ -1,0 +1,115 @@
+---
+title: Quick start
+description: Open a database, migrate a model, and run your first queries with fusion-orm.
+---
+
+## Install
+
+```sh
+go get github.com/kiplagatcollins/fusion-orm
+```
+
+## Define a model
+
+Struct tags drive everything: column names, constraints, relations.
+
+```go
+<!-- src: README.md:27 -->
+type User struct {
+	ID   int64  `fusion:"pk,autoincrement"`
+	Name string `fusion:"notnull"`
+}
+```
+
+## Open and migrate
+
+`Open` takes a `Dialector` — `sqlite.Open(dsn)` or `postgres.Open(dsn)` —
+plus an optional `*fusion.Config`. The migrator inspects the live schema and
+issues the diff.
+
+```go
+<!-- src: README.md:32 -->
+db, err := fusion.Open(sqlite.Open("app.db"))
+if err != nil {
+	panic(err)
+}
+m, err := db.Migrator()
+if err != nil {
+	panic(err)
+}
+if err := m.AutoMigrate(context.Background(), &User{}); err != nil {
+	panic(err)
+}
+```
+
+## Create and read back
+
+Finishers execute. The primary key and timestamps are backfilled onto your
+struct.
+
+```go
+<!-- src: README.md:45 -->
+user := User{Name: "Ada"}
+if err := db.Create(&user).Error; err != nil {
+	panic(err)
+}
+
+var got User
+if err := db.First(&got, user.ID).Error; err != nil {
+	panic(err)
+}
+fmt.Println(got.Name) // Ada
+```
+
+## Chain a query
+
+Chainables accumulate clauses; a finisher triggers the build. `ToSQL` shows
+exactly what will run — the same rendering the executor uses.
+
+```go
+<!-- src: example_test.go:113 -->
+sql := db.ToSQL(func(tx *fusion.DB) *fusion.DB {
+	return tx.Model(&User{}).Where("name = ?", "Ada").Find(&[]User{})
+})
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT * FROM "users" WHERE name = 'Ada'
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT * FROM "users" WHERE name = 'Ada'
+```
+
+## Error handling
+
+Every branchable failure is a sentinel — check with `errors.Is`, never by
+string matching.
+
+```go
+<!-- src: errors.go:21 (doc comment) -->
+var got User
+err := db.First(&got, 999).Error
+if errors.Is(err, fusion.ErrRecordNotFound) {
+	// no row matched
+}
+```
+
+<Callout title="Find vs First">
+`First`, `Take`, and `Last` return `ErrRecordNotFound` when nothing matches.
+`Find` returns an empty slice and a nil error instead.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card href="/docs/core-concepts/session-and-db" title="The DB session">
+    What a `*DB` is, and why chaining never mutates the receiver.
+  </Card>
+  <Card href="/docs/models/tag-reference" title="Tag reference">
+    Every `fusion:"..."` tag key, with semantics.
+  </Card>
+  <Card href="/docs/crud/create" title="CRUD">
+    Create, batch inserts, updates, deletes, upserts.
+  </Card>
+</Cards>

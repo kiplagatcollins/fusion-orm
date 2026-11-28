@@ -1,0 +1,95 @@
+---
+title: Config reference
+description: Every Config field — types, defaults, and when to reach for it.
+---
+
+`Config` holds session-wide settings. It is copied (shallowly) whenever a
+session derivative is made, so session flags never leak back to the root —
+`Session`, `WithContext`, `Debug`, and `DryRun` on a derivative leave the
+root config untouched.
+
+```go
+<!-- src: fusion.go:50 (doc comment) -->
+// Config holds session-wide settings. It is copied (shallowly) whenever a
+// session derivative is made, so session flags never leak back to the root.
+```
+
+## All fields
+
+<TypeTable
+  type={{
+    SkipDefaultTransaction: { type: "boolean", description: "Disables the implicit transaction wrapping single create/update/delete operations." },
+    Logger: { type: "logger.Interface", description: "Receives info/warn/error messages and SQL traces. Defaults to the built-in Warn-level logger." },
+    NowFunc: { type: "func() time.Time", description: "Produces timestamps; defaults to time.Now().Local()." },
+    DryRun: { type: "boolean", description: "Captures SQL on Statement instead of executing it." },
+    TranslateError: { type: "boolean", description: "Maps driver constraint errors through the dialector's ErrorTranslator before they reach the error slot." },
+    AllowGlobalUpdate: { type: "boolean", description: "Permits Update/Delete statements without WHERE clauses (guarded by ErrMissingWhereClause otherwise)." },
+    DisableAutomaticPing: { type: "boolean", description: "Skips the Ping performed by Open." },
+    DisableNestedTransaction: { type: "boolean", description: "Runs nested Transaction calls inline instead of via savepoints." },
+    NamingStrategy: { type: "schema.Namer", description: "Maps Go model/field names to table/column names." },
+    StrictTags: { type: "boolean", description: "Rejects unknown fusion tag keys instead of warning." },
+    PrepareStmt: { type: "boolean", description: "Enables the LRU+TTL prepared-statement cache." },
+    PreparedStmtCacheSize: { type: "int", description: "Bounds cached statements (default 1000)." },
+    PreparedStmtTTL: { type: "time.Duration", description: "Expires cached statements (0 = no expiry)." },
+    QueryHooks: { type: "[]QueryHook", description: "Observes statements around execution." },
+    ConnPool: { type: "ConnPool", description: "When set before Open, is used instead of opening a pool through the dialector." },
+    Dialector: { type: "dialect.Dialector", description: "Renders SQL for the session. Set by Open from its argument." },
+    Plugins: { type: "map[string]Plugin", description: "Registered before Open; each is initialized during Open." },
+    FullSaveAssociations: { type: "boolean", description: "Makes association saves use Save (not Create) for records that already carry a primary key." },
+  }}
+/>
+
+Four fields you never set yourself: `Dialector` is filled by `Open`, and
+`tables`, `callbacks`, `joinTables` (unexported caches — schema parsing, CRUD
+processors, join-table overrides) are initialized inside `Open` and shared by
+every derivative.
+
+## Notes on the dials that surprise people
+
+- **`AllowGlobalUpdate`** defaults to off, and the guard is deliberate: an
+  `Update` or `Delete` without a WHERE clause fails with
+  `fusion.ErrMissingWhereClause` until you set it (or add conditions).
+- **`PrepareStmt`** is off by default. When on, every statement goes through
+  an LRU+TTL cache that recovers from `driver.ErrBadConn` purges; tune the
+  bounds with `PreparedStmtCacheSize` (default 1000) and `PreparedStmtTTL`
+  (0 = never expires).
+- **`TranslateError`** requires the dialector to implement `ErrorTranslator` —
+  both shipped dialects do. If yours doesn't, `Open` warns rather than
+  silently dropping translation.
+- **`SkipDefaultTransaction`** trades the implicit per-write transaction for
+  speed. Turn it off only when you understand the multi-statement write
+  windows you create.
+
+## Example
+
+```go
+<!-- src: README.md:130 -->
+db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{
+	TranslateError:        true,
+	PrepareStmt:           true,
+	PreparedStmtCacheSize: 500,
+	StrictTags:            true,
+	FullSaveAssociations:  true,
+})
+```
+
+`*Config` implements `Option`, so it can be passed straight to `Open`. The
+config is then frozen for the root; per-call overrides go through
+[Session](/docs/core-concepts/sessions-context), not by mutating the root.
+
+<Callout type="info" title="Copying is shallow — that's the point">
+The copy shares the immutable parts (pool, dialect, caches) by design; only
+the flag fields are per-session. Never write to a `Config` field after `Open`
+— pass overrides via `Session` instead.
+</Callout>
+
+## Next
+
+<Cards>
+  <Card href="/docs/core-concepts/sessions-context" title="Sessions & context">
+    The per-derivative dials: `Session`, `WithContext`, `Debug`.
+  </Card>
+  <Card href="/docs/getting-started/connecting" title="Connecting">
+    How Open applies options and defaults.
+  </Card>
+</Cards>

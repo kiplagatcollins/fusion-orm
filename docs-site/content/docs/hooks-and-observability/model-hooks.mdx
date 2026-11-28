@@ -1,0 +1,241 @@
+---
+title: Model hooks
+description: The eight model hook interfaces, name-based detection at schema parse time, SkipHooks, and how hook errors flow into the error slot.
+---
+
+Model hooks let a struct participate in its own persistence: stamping
+fields before an insert, denormalizing data after a find, vetoing a delete.
+Hooks are **per-row** — for a slice destination they run once per element —
+and they run inside the default CRUD callback chains, between the build and
+execute steps.
+
+fusion-orm detects hooks in two equivalent forms:
+
+1. **Name-detected methods** — gorm-compatible. Define
+   `BeforeCreate(tx *fusion.DB) error` on your model; the schema parser
+   finds it by name at parse time.
+2. **Compile-time-safe interfaces** — the same eight hooks declared as Go
+   interfaces, so a typo is a compile error instead of a silent no-op.
+
+## The eight hooks
+
+```go
+<!-- src: hook.go:8-9 (doc comment) -->
+// The hook interfaces below are the compile-time-safe forms of the methods
+// schema detects by name at parse time. A model may implement any subset.
+```
+
+| Interface          | Method              | Fires                          |
+| ------------------ | ------------------- | ------------------------------ |
+| `fusion.BeforeCreater` | `BeforeCreate(tx *DB) error` | before a record is created |
+| `fusion.AfterCreater`  | `AfterCreate(tx *DB) error`  | after a record is created  |
+| `fusion.BeforeUpdater` | `BeforeUpdate(tx *DB) error` | before a record is updated |
+| `fusion.AfterUpdater`  | `AfterUpdate(tx *DB) error`  | after a record is updated  |
+| `fusion.BeforeDeleter` | `BeforeDelete(tx *DB) error` | before a record is deleted |
+| `fusion.AfterDeleter`  | `AfterDelete(tx *DB) error`  | after a record is deleted  |
+| `fusion.BeforeFinder`  | `BeforeFind(tx *DB) error`   | before a query             |
+| `fusion.AfterFinder`   | `AfterFind(tx *DB) error`    | after a query              |
+
+Every interface carries exactly one method with the same signature:
+`Method(tx *DB) error`. The `tx` argument is the session executing the
+statement — a derivative `*DB`, so you can chain on it or read its
+`Statement` without touching the root.
+
+```go
+<!-- src: hook.go:12-14 -->
+type BeforeCreater interface {
+	BeforeCreate(tx *DB) error
+}
+```
+
+<Callout type="info" title="Define hooks on the pointer receiver">
+Detection checks methods on `reflect.PointerTo(typ)` — the same rule Go
+uses for interface satisfaction. `func (u User) BeforeCreate(...)` is not
+seen; `func (u *User) BeforeCreate(...)` is.
+</Callout>
+
+## Detection happens at parse time
+
+The schema parser records which of the eight names are present on the
+model's pointer type, once, the first time the model is used:
+
+```go
+<!-- src: schema/table.go:17-18 (doc comment) -->
+// Hooks records which model hook methods are present, detected at parse
+// time.
+```
+
+```go
+<!-- src: schema/table.go:298-301 -->
+var hookNames = []string{
+	"BeforeCreate", "AfterCreate", "BeforeUpdate", "AfterUpdate",
+	"BeforeDelete", "AfterDelete", "BeforeFind", "AfterFind",
+}
+```
+
+At runtime, each default CRUD chain carries a `namedHook` callback that
+checks the recorded set first:
+
+```go
+<!-- src: callbacks_default.go:127-135 -->
+// Hook dispatch is opt-in by method presence: skip the reflection
+// (modelValues + MethodByName) entirely for models without hooks.
+table, err := db.modelTable()
+if err != nil {
+	return
+}
+if !table.Hooks.Has(name) {
+	return
+}
+```
+
+A model without hooks pays one map-free boolean check per statement — no
+reflection, no allocation.
+
+## A model with hooks
+
+```go
+<!-- src: crud_test.go:393-418 -->
+type hookUser struct {
+	ID        int64 `fusion:"pk,autoincrement"`
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Events    []string `fusion:"-"`
+}
+
+func (hookUser) TableName() string { return "hook_users" }
+
+func (*hookUser) BeforeCreate(*DB) error {
+	hookEvents = append(hookEvents, "before_create")
+	return nil
+}
+
+func (*hookUser) AfterCreate(*DB) error {
+	hookEvents = append(hookEvents, "after_create")
+	return nil
+}
+
+func (*hookUser) AfterFind(*DB) error {
+	hookEvents = append(hookEvents, "after_find")
+	return nil
+}
+```
+
+A realistic `BeforeCreate` derives a value before the INSERT renders; an
+`AfterFind` post-processes scanned rows. Both see the fully hydrated struct
+through the session `tx`. The compile-time-safe interfaces let you pin the
+contract in code — a signature drift becomes a build failure:
+
+```go
+<!-- src: (doc comment) -->
+var _ fusion.BeforeCreater = (*User)(nil)
+var _ fusion.AfterFinder   = (*User)(nil)
+```
+
+<Callout title="Hooks are ordered per operation">
+For one `Create`, `BeforeCreate` fires before the row write and
+`AfterCreate` after it. The test suite asserts the exact sequence on a
+single record: `[before_create after_create after_find]`.
+</Callout>
+
+```go
+<!-- src: crud_test.go:436-447 -->
+u := hookUser{Name: "hooked"}
+if err := db.Create(&u).Error; err != nil {
+	t.Fatalf("Create: %v", err)
+}
+var found []hookUser
+if err := db.Find(&found).Error; err != nil {
+	t.Fatalf("Find: %v", err)
+}
+want := "[before_create after_create after_find]"
+```
+
+## Errors abort at that callback
+
+A hook returns `error`. The error goes into the chain's single error slot
+and the remaining callbacks for that statement are skipped — the write
+never happens if `BeforeCreate` fails.
+
+```go
+<!-- src: model.go:164-169 -->
+results := method.Call([]reflect.Value{reflect.ValueOf(db)})
+for _, result := range results {
+	if err, ok := result.Interface().(error); ok {
+		db.AddError(err)
+	}
+}
+```
+
+```go
+<!-- src: model.go:172-177 -->
+func callHooksOnValues(db *DB, values []reflect.Value, name string) {
+	for i := range values {
+		callHook(db, values[i].Addr().Interface(), name)
+		if db.Error != nil {
+			return
+		}
+	}
+}
+```
+
+Because errors travel through `AddError` with wrap-chain semantics, your
+sentinel errors stay branchable: `errors.Is(res.Error, my.ErrInvalidSlug)`
+works as usual. See [the error slot](/docs/core-concepts/chaining).
+
+## SkipHooks
+
+`Statement.SkipHooks` suppresses model hooks for one statement. Two places
+in the library set it for you:
+
+- **`UpdateColumn` / `UpdateColumns`** — "Updates without hooks or automatic
+  timestamps". They set `SkipHooks` and `SkipTimestamps`, then delegate to
+  `Updates`.
+
+```go
+<!-- src: finisher_api.go:233-239 -->
+// UpdateColumns is Updates without hooks or automatic timestamps.
+func (db *DB) UpdateColumns(values any) *DB {
+	tx := db.getInstance()
+	tx.Statement.SkipHooks = true
+	tx.Statement.SkipTimestamps = true
+	return tx.Updates(values)
+}
+```
+
+- **Association record creation** — join rows created behind the scenes
+  while associating objects set `SkipHooks` so incidental writes do not
+  trigger your hooks.
+
+```go
+<!-- src: association.go:197-199 -->
+tx := a.db.Session(&Session{NewDB: true}).getInstance()
+tx.Statement.SkipHooks = true
+tx.Statement.Set("fusion:skip_associations", true)
+```
+
+You can set the flag on your own sessions too — it is an ordinary
+`Statement` field consulted by `callHook` before dispatch:
+
+```go
+<!-- src: model.go:152-155 -->
+func callHook(db *DB, model any, name string) {
+	if db.Statement.SkipHooks || model == nil {
+		return
+	}
+```
+
+## Next
+
+<Cards>
+  <Card href="/docs/hooks-and-observability/query-hooks" title="Query hooks">
+    Observe every executed statement with `QueryHook` and `QueryEvent`.
+  </Card>
+  <Card href="/docs/crud/create" title="Create">
+    Where `BeforeCreate`/`AfterCreate` sit in the insert pipeline.
+  </Card>
+  <Card href="/docs/crud/update" title="Updates">
+    `Update` vs `UpdateColumn` and the timestamp bump.
+  </Card>
+</Cards>

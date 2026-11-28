@@ -1,0 +1,170 @@
+---
+title: Count, Pluck & Scan
+description: Aggregates, column extraction, and scanning into scalars, maps, and raw rows.
+---
+
+The aggregation family runs ordinary queries whose destinations are not
+model slices: a counter, a column, a scalar, a map, or a raw
+`*sql.Rows`.
+
+## Count
+
+```go
+<!-- src: finisher_api.go:300 -->
+// Count stores the number of matching rows in count.
+// countColumns is shared by every Count call: Select.Build only reads it,
+// and Statement/clone never append into Columns.
+```
+
+`Count(count *int64)` replaces the select list with `COUNT(*)`:
+
+```go
+<!-- src: crud_test.go:212 -->
+var count int64
+if err := db.Model(&crudUser{}).Count(&count).Error; err != nil || count != 3 {
+	panic(err)
+}
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT COUNT(*) FROM "crud_users"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT COUNT(*) FROM "crud_users"
+```
+
+**ORDER BY is stripped** before execution — PostgreSQL rejects an ORDER BY
+column that is not in the aggregate's GROUP BY. Whatever the caller or a
+scope added is removed; GROUP BY and HAVING you attached through
+`Clauses()` are left intact (GORM #7516).
+
+```go
+<!-- src: audit_fixes_test.go:246 -->
+// TestAuditCountStripsOrderBy: ORDER BY must not survive into COUNT(*) —
+// PostgreSQL rejects it (column must appear in GROUP BY). GORM #7516 class.
+```
+
+## Pluck
+
+`Pluck(column, dest)` selects one column. The destination may be a slice
+(the usual case) or a scalar (a single value):
+
+```go
+<!-- src: crud_test.go:216 -->
+var names []string
+if err := db.Model(&crudUser{}).Order("id").Pluck("name", &names).Error; err != nil {
+	panic(err)
+}
+// names == [alice bob carol]
+```
+
+```go
+<!-- src: audit_fixes_test.go:286 -->
+var name string
+if err := db.Model(&auditSaveUser{}).Where("id = ?", 1).
+	Pluck("name", &name).Error; err != nil {
+	panic(err)
+}
+```
+
+```go
+<!-- src: finisher_api.go:317 -->
+// Pluck scans one column into dest (a slice or scalar).
+```
+
+## Scan — into anything
+
+`Scan(dest)` runs the accumulated chain and scans into `dest` without
+model-slice assumptions:
+
+**A scalar** — the aggregate pattern:
+
+```go
+<!-- src: scan_test.go:65 -->
+var total int64
+if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
+	panic(err)
+}
+```
+
+**A struct slice** — same as `Find` into a slice:
+
+```go
+<!-- src: crud_test.go:245 -->
+var scanned []crudUser
+if err := db.Model(&crudUser{}).Scan(&scanned).Error; err != nil {
+	panic(err)
+}
+```
+
+**A map** — a two-column result scans as key → value pairs: the first
+selected column becomes the key, the second the value; later rows
+overwrite earlier ones:
+
+```go
+<!-- src: crud_test.go:224 -->
+var mapped map[string]any
+if err := db.Model(&crudUser{}).Select("name, age").Find(&mapped).Error; err != nil {
+	panic(err)
+}
+// mapped == {"name": <age of the last row>}
+```
+
+<Callout type="idea" title="Alias scanning">
+Column aliases ending in `__field` can populate nested relations during a
+Scan — `profile__bio` fills `Profile.Bio` on a has-one. See
+[scan_test.go:24](https://github.com/kiplagatcollins/fusion-orm/blob/main/scan_test.go)
+for the shape.
+</Callout>
+
+## Row and Rows — manual scanning
+
+When you want `database/sql` primitives, `Row()` returns the first row and
+`Rows()` the result set; you close it:
+
+```go
+<!-- src: crud_test.go:367 -->
+row := db.Model(&crudUser{}).Where("name = ?", "alice").Select("age").Row()
+var age int
+if err := row.Scan(&age); err != nil {
+	panic(err)
+}
+```
+
+```go
+<!-- src: crud_test.go:232 -->
+rows, err := db.Model(&crudUser{}).Order("id").Rows()
+if err != nil {
+	panic(err)
+}
+defer rows.Close()
+for rows.Next() {
+	// scan each row yourself
+}
+```
+
+Two details worth knowing:
+
+- `Row()` never returns nil — a build error yields a sentinel row whose
+  `Scan` fails, and the build error surfaces on the chain node (`m.Error`,
+  GORM #7575).
+- `Rows()` skips the scan callback entirely and hands you the driver rows.
+
+Both build through the row callback chain; for fully hand-written SQL use
+`Exec` and the raw-SQL surface — see
+[raw SQL](/docs/querying/raw-sql).
+
+## Next
+
+<Cards>
+  <Card href="/docs/querying/raw-sql" title="Raw SQL">
+    `Exec`, manual rows, and when to drop below the builder.
+  </Card>
+  <Card href="/docs/core-concepts/chaining" title="Chaining & copy-on-write">
+    Why every aggregation call is safe to reuse from a root DB.
+  </Card>
+  <Card href="/docs/crud/query" title="Querying records">
+    Model-shaped reads: Find, First, Take, Last.
+  </Card>
+</Cards>
