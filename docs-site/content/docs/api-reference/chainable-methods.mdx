@@ -14,8 +14,8 @@ These configure the session itself rather than the SQL statement.
 
 #### `Session(config *Session)`
 
+{/* src: fusion.go:253 */}
 ```go
-<!-- src: fusion.go:253 -->
 func (db *DB) Session(config *Session) *DB
 ```
 
@@ -27,8 +27,8 @@ for the `Session` fields.
 
 #### `WithContext(ctx context.Context)`
 
+{/* src: fusion.go:300 */}
 ```go
-<!-- src: fusion.go:300 -->
 func (db *DB) WithContext(ctx context.Context) *DB
 ```
 
@@ -37,8 +37,8 @@ becomes `context.TODO()`.
 
 #### `Debug()`
 
+{/* src: fusion.go:308 */}
 ```go
-<!-- src: fusion.go:308 -->
 func (db *DB) Debug() *DB
 ```
 
@@ -46,8 +46,8 @@ Returns a derivative that logs every SQL trace at Info level.
 
 #### `QueryHook(hook QueryHook)`
 
+{/* src: query_hook.go:102 */}
 ```go
-<!-- src: query_hook.go:102 -->
 func (db *DB) QueryHook(hook QueryHook) *DB
 ```
 
@@ -61,8 +61,8 @@ All live in `chainable_api.go`.
 
 #### `Preload(query string, args ...any)`
 
+{/* src: chainable_api.go:72 */}
 ```go
-<!-- src: chainable_api.go:72 -->
 func (db *DB) Preload(query string, args ...any) *DB
 ```
 
@@ -76,8 +76,8 @@ db.Model(&User{}).Preload("Posts").Preload("Posts.Comments").Find(&users)
 
 #### `Unscoped()`
 
+{/* src: chainable_api.go:80 */}
 ```go
-<!-- src: chainable_api.go:80 -->
 func (db *DB) Unscoped() *DB
 ```
 
@@ -86,8 +86,8 @@ including relation preloads issued from it.
 
 #### `Joins(query string, args ...any)`
 
+{/* src: chainable_api.go:88 */}
 ```go
-<!-- src: chainable_api.go:88 -->
 func (db *DB) Joins(query string, args ...any) *DB
 ```
 
@@ -103,8 +103,8 @@ db.Model(&User{}).Joins("LEFT JOIN profiles ON profiles.user_id = users.id").Fin
 
 #### `Model(value any)`
 
+{/* src: chainable_api.go:105 */}
 ```go
-<!-- src: chainable_api.go:105 -->
 func (db *DB) Model(value any) *DB
 ```
 
@@ -112,8 +112,8 @@ Sets the model used to derive table/column metadata.
 
 #### `Table(name string)`
 
+{/* src: chainable_api.go:112 */}
 ```go
-<!-- src: chainable_api.go:112 -->
 func (db *DB) Table(name string) *DB
 ```
 
@@ -121,8 +121,8 @@ Overrides the table name for the statement.
 
 #### `Select(columns ...string)`
 
+{/* src: chainable_api.go:120 */}
 ```go
-<!-- src: chainable_api.go:120 -->
 func (db *DB) Select(columns ...string) *DB
 ```
 
@@ -135,8 +135,8 @@ db.Model(&User{}).Select("id", "name").Find(&users)
 
 #### `Distinct()`
 
+{/* src: chainable_api.go:135 */}
 ```go
-<!-- src: chainable_api.go:135 -->
 func (db *DB) Distinct() *DB
 ```
 
@@ -144,8 +144,8 @@ Adds DISTINCT to the SELECT clause.
 
 #### `Where(query any, args ...any)`
 
+{/* src: chainable_api.go:144 */}
 ```go
-<!-- src: chainable_api.go:144 -->
 func (db *DB) Where(query any, args ...any) *DB
 ```
 
@@ -160,8 +160,8 @@ db.Model(&User{}).Where(&User{Name: "Ada"}).Find(&users)
 
 #### `Or(query any, args ...any)`
 
+{/* src: chainable_api.go:149 */}
 ```go
-<!-- src: chainable_api.go:149 -->
 func (db *DB) Or(query any, args ...any) *DB
 ```
 
@@ -169,8 +169,8 @@ Adds an OR-joined condition.
 
 #### `Order(value string)`
 
+{/* src: chainable_api.go:233 */}
 ```go
-<!-- src: chainable_api.go:233 -->
 func (db *DB) Order(value string) *DB
 ```
 
@@ -179,8 +179,8 @@ values are split into columns.
 
 #### `Limit(n int)`
 
+{/* src: chainable_api.go:242 */}
 ```go
-<!-- src: chainable_api.go:242 -->
 func (db *DB) Limit(n int) *DB
 ```
 
@@ -188,8 +188,8 @@ Caps the number of rows.
 
 #### `Offset(n int)`
 
+{/* src: chainable_api.go:249 */}
 ```go
-<!-- src: chainable_api.go:249 -->
 func (db *DB) Offset(n int) *DB
 ```
 
@@ -197,8 +197,8 @@ Skips rows.
 
 #### `Locking(enabled bool)`
 
+{/* src: chainable_api.go:256 */}
 ```go
-<!-- src: chainable_api.go:256 -->
 func (db *DB) Locking(enabled bool) *DB
 ```
 
@@ -206,8 +206,8 @@ Adds FOR UPDATE when enabled.
 
 #### `Clauses(conds ...clause.Interface)`
 
+{/* src: chainable_api.go:263 */}
 ```go
-<!-- src: chainable_api.go:263 -->
 func (db *DB) Clauses(conds ...clause.Interface) *DB
 ```
 
@@ -216,8 +216,8 @@ Registers custom clause builders, replacing same-named clauses. See
 
 #### `Scopes(funcs ...func(*DB) *DB)`
 
+{/* src: chainable_api.go:274 */}
 ```go
-<!-- src: chainable_api.go:274 -->
 func (db *DB) Scopes(funcs ...func(*DB) *DB) *DB
 ```
 
@@ -230,8 +230,8 @@ db.Scopes(scope).Find(&users)
 
 #### `CreateBatchSize(size int)`
 
+{/* src: chainable_api.go:286 */}
 ```go
-<!-- src: chainable_api.go:286 -->
 func (db *DB) CreateBatchSize(size int) *DB
 ```
 
@@ -239,8 +239,8 @@ Sets the maximum rows per INSERT statement.
 
 #### `Attrs(values any)`
 
+{/* src: chainable_api.go:293 */}
 ```go
-<!-- src: chainable_api.go:293 -->
 func (db *DB) Attrs(values any) *DB
 ```
 
@@ -249,8 +249,8 @@ when no row is found.
 
 #### `Assign(values any)`
 
+{/* src: chainable_api.go:300 */}
 ```go
-<!-- src: chainable_api.go:300 -->
 func (db *DB) Assign(values any) *DB
 ```
 

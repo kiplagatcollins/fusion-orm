@@ -13,8 +13,8 @@ go get github.com/kiplagatcollins/fusion-orm
 
 Struct tags drive everything: column names, constraints, relations.
 
+{/* src: README.md:27 */}
 ```go
-<!-- src: README.md:27 -->
 type User struct {
 	ID   int64  `fusion:"pk,autoincrement"`
 	Name string `fusion:"notnull"`
@@ -27,8 +27,8 @@ type User struct {
 plus an optional `*fusion.Config`. The migrator inspects the live schema and
 issues the diff.
 
+{/* src: README.md:32 */}
 ```go
-<!-- src: README.md:32 -->
 db, err := fusion.Open(sqlite.Open("app.db"))
 if err != nil {
 	panic(err)
@@ -47,8 +47,8 @@ if err := m.AutoMigrate(context.Background(), &User{}); err != nil {
 Finishers execute. The primary key and timestamps are backfilled onto your
 struct.
 
+{/* src: README.md:45 */}
 ```go
-<!-- src: README.md:45 -->
 user := User{Name: "Ada"}
 if err := db.Create(&user).Error; err != nil {
 	panic(err)
@@ -66,8 +66,8 @@ fmt.Println(got.Name) // Ada
 Chainables accumulate clauses; a finisher triggers the build. `ToSQL` shows
 exactly what will run — the same rendering the executor uses.
 
+{/* src: example_test.go:113 */}
 ```go
-<!-- src: example_test.go:113 -->
 sql := db.ToSQL(func(tx *fusion.DB) *fusion.DB {
 	return tx.Model(&User{}).Where("name = ?", "Ada").Find(&[]User{})
 })
@@ -86,8 +86,8 @@ SELECT * FROM "users" WHERE name = 'Ada'
 Every branchable failure is a sentinel — check with `errors.Is`, never by
 string matching.
 
+{/* src: errors.go:21 (doc comment) */}
 ```go
-<!-- src: errors.go:21 (doc comment) -->
 var got User
 err := db.First(&got, 999).Error
 if errors.Is(err, fusion.ErrRecordNotFound) {

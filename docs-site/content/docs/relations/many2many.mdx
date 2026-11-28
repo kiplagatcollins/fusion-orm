@@ -8,8 +8,8 @@ description: Junction tables — tag syntax, naming, AutoMigrate support, SetupJ
 A many-to-many relation tags the slice with `rel:many2many` and names the
 junction table with `many2many:`:
 
+{/* src: relation_test.go:23 */}
 ```go
-<!-- src: relation_test.go:23 -->
 Tags []relTag `fusion:"rel:many2many,many2many:user_tags"`
 ```
 
@@ -17,8 +17,8 @@ If you omit `many2many:`, the junction table name is inferred by sorting the
 two table names and joining them with `_`, passed through the
 `Namer.JoinTableName` hook (`schema/relation.go:127`):
 
+{/* src: schema/relation.go:127 */}
 ```go
-<!-- src: schema/relation.go:127 -->
 rel.M2MName = tag.Get("many2many")
 if rel.M2MName == "" {
 	names := []string{table.Name, join.Name}
@@ -48,8 +48,8 @@ rejects composite keys with a `schema.ErrInvalidRelation` error
 whose composite primary key is both columns** — so a duplicate pair cannot
 be inserted at the storage layer (`migrator/migrator.go:486`):
 
+{/* src: migrator/migrator.go:486 (doc comment) */}
 ```go
-<!-- src: migrator/migrator.go:486 (doc comment) -->
 // createJunctions materializes many-to-many junction tables declared by the
 // model's relations. Each junction carries a composite primary key so a
 // duplicate pair cannot be inserted at the storage layer.
@@ -87,8 +87,8 @@ for the query shapes and a worked example.
 `Association("Tags").Append(&tag)` checks whether the `(source, target)`
 pair already exists before inserting:
 
+{/* src: association.go:230 (doc comment) */}
 ```go
-<!-- src: association.go:230 (doc comment) -->
 // Re-appending an existing pair must not duplicate the junction row
 // (GORM #5579/#7365 class): check first, insert only when missing.
 ```
@@ -107,8 +107,8 @@ When the junction needs more than two columns — or you want to control the
 column mapping — register a custom join model with
 `SetupJoinTable(value, field, joinValue)` (`association.go:473`):
 
+{/* src: relation_test.go:304 */}
 ```go
-<!-- src: relation_test.go:304 -->
 type userTag struct {
 	UserID int64 `fusion:"column:rel_user_id"`
 	TagID  int64 `fusion:"column:rel_tag_id"`

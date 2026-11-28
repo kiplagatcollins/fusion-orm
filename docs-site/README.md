@@ -3,7 +3,32 @@
 Next.js 16 + [Fumadocs](https://fumadocs.dev) documentation for
 [`github.com/kiplagatcollins/fusion-orm`](https://github.com/kiplagatcollins/fusion-orm).
 Content lives in `content/docs/**.mdx`; every code snippet carries a
-`src: file:line` provenance marker pointing at the repo source it came from.
+`{/* src: file:line */}` provenance marker pointing at the repo source it
+came from (rendered invisibly, just above the code block).
+
+## Design system — "Weld"
+
+The visual identity is grounded in the library's own pitch: a chain on one
+side, rendered SQL on the other, a thin hot seam between.
+
+- **Fonts** (next/font): Bricolage Grotesque (display/UI), IBM Plex Sans
+  (body), IBM Plex Mono (code + snippet meta). No Inter.
+- **Tokens** (`app/global.css`): light = warm paper `#F7F6F2` / ink `#1B1D22`;
+  dark = warm graphite forge `#14161A` / fog `#E6E4DF` (anti-halation, never
+  near-black). Accent: weld cyan `#00A2C4` light / `#5ECCE8` dark.
+- **Dialect chips**: SQLite (sand amber) and PostgreSQL (deep blue) dots on
+  every dialect tab group — semantic color, always with a text label. Marked
+  at runtime by `components/dialect-chips.tsx` because the remark code-tab
+  plugin bypasses mdx-components.
+- **Proof panes** (`components/proof.tsx`): the chain ║ weld-seam ║ SQL dual
+  pane with a meta strip (`postgres · $n · 1 round-trip`). Used on the home
+  hero and showcase pages.
+- **Hero choreography**: clause chips light in real build order, then the SQL
+  lines fade in — one orchestrated load sequence, fully static under
+  `prefers-reduced-motion`.
+- **Sidebar**: gorm-style labeled separators (`---Foundations---` etc.) in
+  `content/docs/meta.json`.
+
 
 ## Commands (Bun)
 

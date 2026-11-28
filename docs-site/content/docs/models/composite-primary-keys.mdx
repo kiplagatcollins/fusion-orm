@@ -10,8 +10,8 @@ orders, or paginates by the first key column alone
 
 ## Declaring a composite key
 
+{/* src: composite_pk_test.go:27 */}
 ```go
-<!-- src: composite_pk_test.go:27 -->
 type cpkRow struct {
 	A    int64  `fusion:"pk"`
 	B    int64  `fusion:"pk"`
@@ -23,8 +23,8 @@ type cpkRow struct {
 would emit multiple `PRIMARY KEY` clauses (`migrator/migrator.go:178-181,
 226-232`):
 
+{/* src: composite_pk_test.go:33 */}
 ```sql
-<!-- src: composite_pk_test.go:33 -->
 CREATE TABLE cpk_rows (
 	a INTEGER NOT NULL,
 	b INTEGER NOT NULL,
@@ -41,8 +41,8 @@ composite-key model a scalar cannot express a tuple, so it **fails with
 first key column. This applies to `First`, `Find`, `Take`, `Last`, and
 `Delete` with a scalar:
 
+{/* src: composite_pk_test.go:59 (doc comment) */}
 ```go
-<!-- src: composite_pk_test.go:59 (doc comment) -->
 // TestCompositePKScalarCondErrors: a scalar id condition cannot bind a
 // composite key — it must error instead of matching every sibling sharing
 // PKs[0] (audit D/Q).
@@ -54,8 +54,8 @@ by this rule.
 
 Select by tuple with explicit conditions instead:
 
+{/* src: composite_pk_test.go:92 (derived) */}
 ```go
-<!-- src: composite_pk_test.go:92 (derived) -->
 var row cpkRow
 db.Where("a = ? AND b = ?", 1, 2).First(&row)
 ```
@@ -74,8 +74,8 @@ is set (`composite_pk_test.go:232-262`).
 `First`/`Last` order by every key column in declaration order, so results
 are deterministic when the first column ties:
 
+{/* src: composite_pk_test.go:133 */}
 ```go
-<!-- src: composite_pk_test.go:133 -->
 var first cpkRow
 if err := db.First(&first).Error; err != nil {
 	t.Fatal(err)
@@ -90,8 +90,8 @@ if first.A != 1 || first.B != 1 {
 Batch iteration advances a keyset cursor over the whole tuple — rendered
 as a row-value comparison, not a single-column inequality:
 
+{/* src: composite_pk_test.go:199 (doc comment) */}
 ```sql
-<!-- src: composite_pk_test.go:199 (doc comment) -->
 -- the composite cursor renders as a row-value comparison:
 (a, b) > (?, ?) ORDER BY a, b
 ```
@@ -119,8 +119,8 @@ guessed, so inference fails loudly at parse with
   `references:` column. Without it, parse fails naming the composite key
   (`composite_pk_test.go:274-293`):
 
+{/* src: composite_pk_test.go:272 (doc comment) */}
   ```go
-  <!-- src: composite_pk_test.go:272 (doc comment) -->
   // belongs-to onto a composite-key table must name its referenced column
   // instead of guessing PKs[0].
   ```
@@ -132,8 +132,8 @@ guessed, so inference fails loudly at parse with
   belongs-to naming `foreignKey:ParentB,references:B` onto the composite
   table preloads normally (`composite_pk_test.go:295-330`).
 
+{/* src: composite_pk_test.go:295 */}
 ```go
-<!-- src: composite_pk_test.go:295 -->
 type cpkChildRef struct {
 	ID      int64   `fusion:"pk,autoincrement"`
 	ParentB int64   `fusion:"notnull"`
@@ -145,8 +145,8 @@ type cpkChildRef struct {
 
 Create rows and read one back by full tuple:
 
+{/* src: composite_pk_test.go:40 (derived) */}
 ```go
-<!-- src: composite_pk_test.go:40 (derived) -->
 rows := []cpkRow{
 	{A: 2, B: 1, Name: "b21"},
 	{A: 1, B: 2, Name: "b12"},

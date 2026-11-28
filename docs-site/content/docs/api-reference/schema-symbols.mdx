@@ -12,8 +12,8 @@ users reach it through `db.Parse` / `Tables`.
 
 #### `Tables` and `NewTables`
 
+{/* src: schema/table.go:80 */}
 ```go
-<!-- src: schema/table.go:80 -->
 func NewTables(namer Namer, strict bool, warn func(string)) *Tables
 ```
 
@@ -24,26 +24,26 @@ concurrent callers and supports recursive models via two-phase init.
 
 #### `Parse` and `Get`
 
+{/* src: schema/table.go:101 */}
+{/* src: schema/table.go:116 */}
 ```go
-<!-- src: schema/table.go:101 -->
 func (ts *Tables) Parse(model any) (*Table, error)
 
-<!-- src: schema/table.go:116 -->
 func (ts *Tables) Get(typ reflect.Type) (*Table, error)
 ```
 
 Parses a struct (or pointer to struct) and returns its cached Table.
 Repeated parses return the identical pointer. On a `*DB`:
 
+{/* src: fusion.go:344 */}
 ```go
-<!-- src: fusion.go:344 -->
 func (db *DB) Parse(model any) (*schema.Table, error)
 ```
 
 ## Table
 
+{/* src: schema/table.go:49 */}
 ```go
-<!-- src: schema/table.go:49 -->
 type Table struct {
 	Type      reflect.Type
 	Name      string       // table name
@@ -62,8 +62,8 @@ type Table struct {
 
 Lookup helpers:
 
+{/* src: schema/table.go:71 */}
 ```go
-<!-- src: schema/table.go:71 -->
 func (t *Table) Field(name string) *Field  // by Go name
 func (t *Table) Column(name string) *Field // by column name
 ```
@@ -76,8 +76,8 @@ time (`BeforeCreate`, `AfterCreate`, `BeforeUpdate`, `AfterUpdate`,
 
 Key fields of the parsed metadata:
 
+{/* src: schema/field.go:34 */}
 ```go
-<!-- src: schema/field.go:34 -->
 type Field struct {
 	Table        *Table
 	StructField  reflect.StructField
@@ -124,8 +124,8 @@ fills a zero primary-key value at create time with `uuid.NewV7()`.
 
 ## Relations
 
+{/* src: schema/relation.go:13 */}
 ```go
-<!-- src: schema/relation.go:13 -->
 type RelationKind string
 
 const (
@@ -136,8 +136,8 @@ const (
 )
 ```
 
+{/* src: schema/relation.go:23 */}
 ```go
-<!-- src: schema/relation.go:23 -->
 type Relation struct {
 	Name             string
 	Kind             RelationKind
@@ -167,8 +167,9 @@ sides, and the junction table defaults to the sorted pair joined by `_`.
 
 #### `Namer` and `Tabler`
 
+{/* src: schema/naming.go:27 */}
+{/* src: schema/naming.go:16 */}
 ```go
-<!-- src: schema/naming.go:27 -->
 type Namer interface {
 	TableName(string) string
 	ColumnName(table, column string) string
@@ -178,7 +179,6 @@ type Namer interface {
 	UniqueName(table, column string) string
 }
 
-<!-- src: schema/naming.go:16 -->
 type Tabler interface {
 	TableName() string
 }
@@ -192,8 +192,8 @@ acronyms).
 
 Derives pluralized snake_case database names, gorm-style:
 
+{/* src: schema/naming.go:39 */}
 ```go
-<!-- src: schema/naming.go:39 -->
 type NamingStrategy struct {
 	TablePrefix         string
 	SingularTable       bool
@@ -211,14 +211,14 @@ Explicit index tag values get the table appended when emitted in
 
 ## Field closures
 
+{/* src: schema/appender.go:15 */}
+{/* src: schema/scanner.go:14 */}
+{/* src: schema/zerochecker.go:7 */}
 ```go
-<!-- src: schema/appender.go:15 -->
 type AppenderFunc func(b []byte, v reflect.Value, d dialect.Dialector) []byte
 
-<!-- src: schema/scanner.go:14 -->
 type ScannerFunc func(dst reflect.Value, src any) error
 
-<!-- src: schema/zerochecker.go:7 -->
 type IsZeroFunc func(reflect.Value) bool
 ```
 
@@ -234,14 +234,14 @@ no reflection type dispatch:
 
 ## Serializers
 
+{/* src: schema/serializer.go:10 */}
+{/* src: schema/serializer.go:16 */}
 ```go
-<!-- src: schema/serializer.go:10 -->
 type Serializer interface {
 	Serialize(reflect.Value) ([]byte, error)
 	Deserialize([]byte, reflect.Value) error
 }
 
-<!-- src: schema/serializer.go:16 -->
 type JSONSerializer struct{}
 ```
 
@@ -252,8 +252,8 @@ becomes `json`.
 
 ## DataType constants
 
+{/* src: schema/field.go:16 */}
 ```go
-<!-- src: schema/field.go:16 -->
 const (
 	DataTypeBool      DataType = "bool"
 	DataTypeInt       DataType = "int"

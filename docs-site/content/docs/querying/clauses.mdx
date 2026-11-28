@@ -9,8 +9,8 @@ The chainable API covers common cases. For everything else — upserts,
 hand-built WHERE groups, CTEs, `RETURNING` — register clause builders
 directly:
 
+{/* src: chainable_api.go:262 */}
 ```go
-<!-- src: chainable_api.go:262 -->
 // Clauses registers custom clause builders, replacing same-named clauses.
 func (db *DB) Clauses(conds ...clause.Interface) *DB {
 	tx := db.getInstance()
@@ -25,8 +25,8 @@ func (db *DB) Clauses(conds ...clause.Interface) *DB {
 
 A clause is anything with a name and a byte-builder:
 
+{/* src: clause/clause.go:13 */}
 ```go
-<!-- src: clause/clause.go:13 -->
 // Interface is a named, orderable SQL clause.
 type Interface interface {
 	Name() string
@@ -39,8 +39,8 @@ registry keeps one instance per slot, which is also why `Order` re-reads
 and re-appends the previous clause instead of stacking duplicates. Builders
 render in a fixed canonical order:
 
+{/* src: statement.go:74 */}
 ```go
-<!-- src: statement.go:74 -->
 "with", "select", "insert", "update", "delete", "from", "join", "set", "values",
 ```
 
@@ -51,8 +51,8 @@ bytes through a `Builder` bound to the dialect.
 
 ## Expressions and conditions
 
+{/* src: clause/clause.go:27 */}
 ```go
-<!-- src: clause/clause.go:27 -->
 // Expression is a SQL fragment with positional ? placeholders and vars.
 type Expression struct {
 	SQL  string
@@ -69,8 +69,8 @@ nothing.
 
 Conditions group expressions under a join word, and can nest:
 
+{/* src: clause/clause.go:61 */}
 ```go
-<!-- src: clause/clause.go:61 -->
 // Condition is one joined group of a WHERE clause.
 type Condition struct {
 	Join string // "AND" (default) or "OR"
@@ -85,8 +85,8 @@ type Condition struct {
 `clause.Or` and `clause.And` are shorthands for a condition with multiple
 expressions:
 
+{/* src: clause/query.go:92 */}
 ```go
-<!-- src: clause/query.go:92 -->
 // Or marks the next WHERE group as OR-joined.
 func Or(exprs ...Expression) Condition { return Condition{Join: "OR", Exprs: exprs} }
 
@@ -96,8 +96,8 @@ func And(exprs ...Expression) Condition { return Condition{Join: "AND", Exprs: e
 
 A hand-built WHERE with an OR group:
 
+{/* src: audit_fixes_test.go:144 */}
 ```go
-<!-- src: audit_fixes_test.go:144 -->
 sql := db.ToSQL(func(tx *DB) *DB {
 	return tx.Table("audit_plain_users").
 		Clauses(clause.Where{Conds: []clause.Condition{
@@ -122,8 +122,8 @@ appending an AND predicate to `a OR b` yields `(a OR b) AND x`, never
 
 ## OnConflict — upserts
 
+{/* src: clause/write.go:84 */}
 ```go
-<!-- src: clause/write.go:84 -->
 // OnConflict renders ON CONFLICT (cols) DO NOTHING / DO UPDATE SET ...
 type OnConflict struct {
 	Columns       []string
@@ -138,8 +138,8 @@ type OnConflict struct {
 
 Golden rendering:
 
+{/* src: clause/clause_test.go:101 */}
 ```go
-<!-- src: clause/clause_test.go:101 -->
 {
 	"on conflict update", OnConflict{Columns: []string{"email"}, UpdateColumns: []string{"name"}},
 	`ON CONFLICT ("email") DO UPDATE SET "name" = EXCLUDED."name"`,
@@ -164,8 +164,8 @@ columns but **no** conflict target never emits the invalid
 
 ## Joins
 
+{/* src: clause/join.go:3 */}
 ```go
-<!-- src: clause/join.go:3 -->
 // Join renders a JOIN clause. Relation joins set Table/Alias/On; raw joins
 // set Raw, in which case the expression is rendered verbatim (with bound
 // variables from Expr).
@@ -181,8 +181,8 @@ type Join struct {
 
 A relation-style join with alias and ON conditions:
 
+{/* src: clause/clause_test.go:106 */}
 ```go
-<!-- src: clause/clause_test.go:106 -->
 {
 	"join relation", Join{
 		Type: "LEFT", Table: "profiles", Alias: "profile",
@@ -207,8 +207,8 @@ is what the chainable `Joins("LEFT JOIN …")` produces under the hood.
 
 ## With — CTEs
 
+{/* src: clause/query.go:169 */}
 ```go
-<!-- src: clause/query.go:169 -->
 // With renders a WITH cte AS (subquery) prefix.
 type With struct {
 	CTEName  string
@@ -228,8 +228,8 @@ WITH "active" AS (SELECT 1)
 
 ## Returning
 
+{/* src: clause/write.go:142 */}
 ```go
-<!-- src: clause/write.go:142 -->
 // Returning renders RETURNING columns on dialects with the feature.
 type Returning struct {
 	Columns []string

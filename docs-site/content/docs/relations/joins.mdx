@@ -10,14 +10,14 @@ join**. The dispatch is by prefix: anything starting with `JOIN`, `LEFT`,
 `RIGHT`, `INNER`, or `CROSS` is treated as raw SQL; everything else is a
 relation name (`chainable_api.go:88`).
 
+{/* src: chainable_api.go:86 (doc comment) */}
 ```go
-<!-- src: chainable_api.go:86 (doc comment) -->
 // Joins adds a raw JOIN expression, or LEFT JOINs a named has-one/belongs-to
 // relation and selects its columns as alias__column for dotted scanning.
 ```
 
+{/* src: chainable_api.go:88 */}
 ```go
-<!-- src: chainable_api.go:88 -->
 func (db *DB) Joins(query string, args ...any) *DB {
 	tx := db.getInstance()
 	q := strings.TrimSpace(query)
@@ -40,8 +40,8 @@ func (db *DB) Joins(query string, args ...any) *DB {
 A named join expands to a `LEFT JOIN` at build time (`applyJoins`,
 `joins.go:45`). The alias is the lowercased relation name:
 
+{/* src: relation_test.go:202 */}
 ```go
-<!-- src: relation_test.go:202 -->
 db.Model(&relUser{}).
 	Joins("Profile").Joins("Team").
 	Order("rel_users.id").
@@ -73,8 +73,8 @@ When you have not called `Select` yourself, `applyJoins` qualifies every
 root column (`rel_users.id AS id`) and aliases every joined column as
 `alias__column` (`joins.go:114`):
 
+{/* src: joins.go:119 */}
 ```go
-<!-- src: joins.go:119 -->
 for _, rel := range joined {
 	alias := strings.ToLower(rel.Name)
 	for _, field := range rel.JoinTable.Fields {
@@ -87,8 +87,8 @@ for _, rel := range joined {
 The scanner splits result columns on `__` and mounts them into the nested
 field (`scan.go:34`). This works with your own aliases too:
 
+{/* src: scan_test.go:43 */}
 ```go
-<!-- src: scan_test.go:43 -->
 res := db.Model(&scanOwner{}).
 	Select(`id, name, 'mounted' AS profile__bio`).
 	Scan(&owners)
@@ -108,8 +108,8 @@ The `ON` clause gains the joined table's soft-delete condition unless the
 chain is `Unscoped`, so a soft-deleted profile does not come back through a
 join (`joins.go:94`, GORM #6998 class):
 
+{/* src: joins.go:94 (doc comment) */}
 ```go
-<!-- src: joins.go:94 (doc comment) -->
 // Inline joins must filter soft-deleted relation rows the same way
 // preload does, otherwise a deleted profile still loads (GORM #6998).
 ```
@@ -119,8 +119,8 @@ join (`joins.go:94`, GORM #6998 class):
 Any `Joins` argument beginning with a join keyword is spliced into the
 statement verbatim, args included:
 
+{/* src: relation_test.go:219 */}
 ```go
-<!-- src: relation_test.go:219 -->
 db.Model(&relUser{}).
 	Joins(`LEFT JOIN rel_profiles AS p ON p.user_id = rel_users.id`).
 	Where("p.bio = ?", "a").

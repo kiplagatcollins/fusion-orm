@@ -6,8 +6,8 @@ description: Save routes an insert or an update by primary key — including ele
 `Save` decides between `Create` and `Updates` from the primary key. Zero
 key → insert; set key → update:
 
+{/* src: finisher_api.go:23 */}
 ```go
-<!-- src: finisher_api.go:23 -->
 // Save inserts value when its primary key is zero and updates it
 // otherwise. For a slice each element is handled on its own — rows with a
 // primary key are updated by that key, rows without one are inserted —
@@ -17,8 +17,8 @@ key → insert; set key → update:
 
 ## Single struct
 
+{/* src: crud_test.go:450 */}
 ```go
-<!-- src: crud_test.go:450 -->
 if err := db.Save(&crudUser{ID: 1, Name: "saved"}).Error; err != nil {
 	panic(err)
 }
@@ -52,14 +52,14 @@ semantics.
 `Save` over a slice handles each element on its own, by its primary key —
 rows with a set key are updated, rows without one are inserted:
 
+{/* src: audit_fixes_test.go:266 */}
 ```go
-<!-- src: audit_fixes_test.go:266 -->
 // TestAuditSaveSliceWithPKs: Save over a slice of persisted models must
 // update every row, not fail on the slice type. GORM #7540 class.
 ```
 
+{/* src: audit_fixes_test.go:281 */}
 ```go
-<!-- src: audit_fixes_test.go:281 -->
 // `all` is a slice fetched earlier and mutated locally:
 all[0].Name = "a2"
 if err := db.Save(&all).Error; err != nil {
@@ -79,14 +79,14 @@ a primary key carefully (no duplicate insert). With
 `FullSaveAssociations`, associated records that have a primary key are
 **updated in place** instead:
 
+{/* src: fusion.go:99 (doc comment) */}
 ```go
-<!-- src: fusion.go:99 (doc comment) -->
 // FullSaveAssociations makes association saves use Save (not Create) for
 // records that already carry a primary key.
 ```
 
+{/* src: relation_test.go:444 */}
 ```go
-<!-- src: relation_test.go:444 -->
 frank := &relUser{Name: "frank", Tags: []relTag{{ID: 1, Name: "renamed"}}}
 if err := db.Session(&Session{FullSaveAssociations: true}).Create(frank).Error; err != nil {
 	panic(err)

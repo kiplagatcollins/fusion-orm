@@ -5,8 +5,8 @@ description: Column projection, aggregate scalars, map scanning, and DISTINCT.
 
 ## Select
 
+{/* src: chainable_api.go:118 */}
 ```go
-<!-- src: chainable_api.go:118 -->
 // Select restricts the selected columns. A single comma-separated string is
 // split into columns.
 func (db *DB) Select(columns ...string) *DB
@@ -23,8 +23,8 @@ db.Model(&crudUser{}).Select("name, age")
 Both render the same projection. The rule for how each entry is rendered
 lives in the `Select` clause builder:
 
+{/* src: clause/query.go:24 */}
 ```go
-<!-- src: clause/query.go:24 -->
 for i, col := range s.Columns {
 	if i > 0 {
 		b.WriteString(", ")
@@ -42,8 +42,8 @@ parenthesis — aggregates, expressions, aliases — is written **verbatim**.
 Dotted names quote each segment (`"users"."name"`), which is how joined
 relations select their columns.
 
+{/* src: clause/clause_test.go:35 */}
 ```go
-<!-- src: clause/clause_test.go:35 -->
 {
 	"select", Select{Columns: []string{"id", "users.name"}},
 	`SELECT "id", "users"."name"`, `SELECT "id", "users"."name"`, nil,
@@ -68,8 +68,8 @@ into a `Select` string — project columns from a fixed set.
 The verbatim rule is what lets `Select` carry an aggregate expression. Scan
 it into a scalar:
 
+{/* src: scan_test.go:65 */}
 ```go
-<!-- src: scan_test.go:65 -->
 var total int64
 if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
 	t.Errorf("scalar Scan = %d, %v", total, err)
@@ -93,8 +93,8 @@ aggregates today; see [GROUP BY & HAVING](/docs/querying/group-by-having).
 With a reduced projection, scan the row into a `map[string]any` instead of
 a struct:
 
+{/* src: crud_test.go:224 */}
 ```go
-<!-- src: crud_test.go:224 -->
 var mapped map[string]any
 if err := db.Model(&crudUser{}).Select("name, age").Find(&mapped).Error; err != nil {
 	t.Fatalf("map Find: %v", err)
@@ -109,8 +109,8 @@ scalar — the destination decides the scanning strategy.
 
 ## Distinct
 
+{/* src: chainable_api.go:134 */}
 ```go
-<!-- src: chainable_api.go:134 -->
 // Distinct adds DISTINCT to the SELECT clause.
 func (db *DB) Distinct() *DB
 ```
@@ -118,8 +118,8 @@ func (db *DB) Distinct() *DB
 `Distinct` preserves any columns already selected on the chain and flips
 the flag on the `select` clause:
 
+{/* src: clause/clause_test.go:38 */}
 ```go
-<!-- src: clause/clause_test.go:38 -->
 {
 	"select distinct", Select{Columns: []string{"id"}, Distinct: true},
 	`SELECT DISTINCT "id"`, `SELECT DISTINCT "id"`, nil,

@@ -8,8 +8,8 @@ prepared-statement cache: each distinct SQL string is prepared once, stored
 in an LRU list with an optional TTL, and reused for every later execution
 (fusion.go:77).
 
+{/* src: fusion.go:77 (doc comment) */}
 ```go
-<!-- src: fusion.go:77 (doc comment) -->
 db, err := fusion.Open(sqlite.Open(dsn), &fusion.Config{
 	PrepareStmt:           true,
 	PreparedStmtCacheSize: 1000, // the default
@@ -44,8 +44,8 @@ Every acquisition takes a reference; eviction retires the entry — it leaves
 the cache immediately — but the underlying `*sql.Stmt` is closed only when
 its last in-flight holder releases it (prepared_stmt.go:17-24):
 
+{/* src: prepared_stmt.go:17 (doc comment) */}
 ```go
-<!-- src: prepared_stmt.go:17 (doc comment) -->
 // refs counts in-flight acquisitions of this entry; retired marks it
 // as gone from the cache. Both are guarded by stmtCache.mu, and the
 // underlying *sql.Stmt is only Closed when retired is set and refs
@@ -66,8 +66,8 @@ schema change or a broken connection — the cache drops that statement and
 retries once directly against the underlying pool, transparently to the
 caller (prepared_stmt.go:168):
 
+{/* src: prepared_stmt.go:166 (excerpt) */}
 ```go
-<!-- src: prepared_stmt.go:166 (excerpt) -->
 result, err := stmt.ExecContext(ctx, args...)
 if errors.Is(err, driver.ErrBadConn) {
 	p.cache.remove(query)
@@ -93,8 +93,8 @@ class of bug. `db.Migrator()` registers an invalidator on the migrator, and
 `AutoMigrate` calls it after any DDL, dropping every cached statement —
 pool-scoped and transaction-scoped (fusion.go:378, prepared_stmt.go:211).
 
+{/* src: prepared_stmt_test.go:158 (excerpt) */}
 ```go
-<!-- src: prepared_stmt_test.go:158 (excerpt) -->
 // After AutoMigrate adds a column:
 if pool.cache.len() != 0 {
 	t.Errorf("prepared cache still holds %d entries after AutoMigrate (GORM #7255)", pool.cache.len())
@@ -107,8 +107,8 @@ The cache lives behind the `ConnPool` interface, so it is observable by type
 assertion — this is how the package tests check that `Open` installed the
 wrapper and that entries were cached (prepared_stmt_test.go:64):
 
+{/* src: prepared_stmt_test.go:64 (excerpt) */}
 ```go
-<!-- src: prepared_stmt_test.go:64 (excerpt) -->
 pool, ok := db.Config.ConnPool.(*preparedPool)
 if !ok {
 	t.Fatal("PrepareStmt did not install the wrapper")

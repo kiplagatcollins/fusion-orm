@@ -7,8 +7,8 @@ An upsert is a single `INSERT ... ON CONFLICT` statement. fusion-orm does
 not give it a dedicated finisher — you attach a `clause.OnConflict` clause
 to an ordinary `Create` through `Clauses()`:
 
+{/* src: clause/write.go:84 (doc comment) */}
 ```go
-<!-- src: clause/write.go:84 (doc comment) -->
 // OnConflict renders ON CONFLICT (cols) DO NOTHING / DO UPDATE SET ...
 type OnConflict struct {
 	Columns       []string
@@ -29,8 +29,8 @@ type OnConflict struct {
 
 The clause builder is covered by dialect-level golden tests:
 
+{/* src: clause/clause_test.go:101 */}
 ```go
-<!-- src: clause/clause_test.go:101 -->
 "on conflict update", OnConflict{Columns: []string{"email"}, UpdateColumns: []string{"name"}},
 `ON CONFLICT ("email") DO UPDATE SET "name" = EXCLUDED."name"`,
 ```
@@ -70,8 +70,8 @@ ON CONFLICT ("email") DO NOTHING
 the primary key becomes the conflict target. This is exercised against a
 live SQLite engine:
 
+{/* src: audit_fixes_test.go:499 */}
 ```go
-<!-- src: audit_fixes_test.go:499 -->
 upsert := clause.OnConflict{UpdateColumns: []string{"name", "age"}}
 if err := db.Clauses(upsert).Create(&upsertUser{ID: 1, Name: "a", Age: 10}).Error; err != nil {
 	panic(err)
@@ -93,15 +93,15 @@ Two failure shapes are structurally impossible:
   `DoNothing`, no `UpdateColumns`), the whole clause is skipped instead of
   emitting a broken suffix.
 
+{/* src: clause/write.go:108 */}
 ```go
-<!-- src: clause/write.go:108 -->
 // Nothing to update: skip the clause rather than emit invalid SQL
 // such as "ON CONFLICT ()" or a dangling "DO UPDATE SET"
 // (GORM #7346 empty-target class).
 ```
 
+{/* src: audit_fixes_test.go:529 */}
 ```go
-<!-- src: audit_fixes_test.go:529 -->
 // TestAuditOnConflictRendersNoEmptyTarget: ON CONFLICT with update columns
 // but no conflict target must not render the invalid `ON CONFLICT ()`.
 ```
@@ -114,8 +114,8 @@ This landed in v0.3.0 alongside `UpdateAll`
 The clause is feature-gated: it renders only on dialects that declare
 `feature.InsertOnConflict`.
 
+{/* src: clause/write.go:99 */}
 ```go
-<!-- src: clause/write.go:99 -->
 func (o OnConflict) Build(b Builder) {
 	if !b.Dialector().Features().Has(feature.InsertOnConflict) {
 		return
@@ -142,8 +142,8 @@ When you cannot rely on `ON CONFLICT` — portability, or logic that needs
 the existing row — `FirstOrCreate` expresses the same intent at the
 application level: find the row, insert it when missing.
 
+{/* src: finisher_api.go:501 (doc comment) */}
 ```go
-<!-- src: finisher_api.go:501 (doc comment) -->
 // FirstOrCreate finds the first matching row or inserts an initialized dest.
 ```
 

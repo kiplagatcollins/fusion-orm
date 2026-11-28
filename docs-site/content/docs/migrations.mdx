@@ -8,8 +8,8 @@ description: AutoMigrate, granular schema operations, and versioned Go and SQL m
 tables in sync with your structs, and versioned Go or SQL migrations recorded
 in a lock table.
 
+{/* src: fusion.go:372 (doc comment) */}
 ```go
-<!-- src: fusion.go:372 (doc comment) -->
 m, err := db.Migrator()
 ```
 
@@ -23,8 +23,8 @@ Optional `migrator.Option` arguments customize the runner — see
 against the parsed schema and add missing columns and indexes
 (migrator/migrator.go:403).
 
+{/* src: migration_test.go:54 (adapted to the public API) */}
 ```go
-<!-- src: migration_test.go:54 (adapted to the public API) -->
 if err := m.AutoMigrate(ctx, &User{}); err != nil {
 	panic(err)
 }
@@ -51,8 +51,8 @@ drop the original, and rename — all inside one transaction, with indexes
 recreated after (migrator/migrator.go:333-382). Existing rows receive the
 default through the copy step.
 
+{/* src: migration_test.go:134 */}
 ```go
-<!-- src: migration_test.go:134 -->
 type migUserV3 struct {
 	ID        int64     `fusion:"pk,autoincrement"`
 	Name      string    `fusion:"notnull"`
@@ -60,8 +60,8 @@ type migUserV3 struct {
 }
 ```
 
+{/* src: migration_test.go:156 (excerpt) */}
 ```go
-<!-- src: migration_test.go:156 (excerpt) -->
 if err := m.AutoMigrate(ctx, &migUserV3{}); err != nil {
 	t.Fatalf("AutoMigrate v3: %v", err)
 }
@@ -94,8 +94,8 @@ For ordered, recorded schema changes, register `migrator.Migration` values —
 each a version, a name, and `Up`/`Down` functions over the raw `*sql.DB`
 (migrator/migrator.go:34):
 
+{/* src: migration_test.go:92 (adapted to the public API) */}
 ```go
-<!-- src: migration_test.go:92 (adapted to the public API) -->
 m, err := db.Migrator(migrator.WithTableName("app_migrations"))
 
 m.Register(migrator.Migration{
@@ -135,8 +135,8 @@ Prefer plain SQL? `LoadSQLFiles(dir)` reads numbered files named
 sorted by version; non-matching files are ignored
 (migrator/migrator.go:691-744).
 
+{/* src: migration_test.go:199 (excerpt) */}
 ```go
-<!-- src: migration_test.go:199 (excerpt) -->
 // 1_init.up.sql:   CREATE TABLE sql_widgets (id INTEGER PRIMARY KEY);
 // 1_init.down.sql: DROP TABLE sql_widgets;
 migrations, err := migrator.LoadSQLFiles("migrations")

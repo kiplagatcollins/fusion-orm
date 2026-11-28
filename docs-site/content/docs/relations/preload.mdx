@@ -9,15 +9,15 @@ description: Batched relation loading — one query per relation, nested paths, 
 nested dotted path) to be loaded after the main query, in **one batched
 query per relation** — never one query per row.
 
+{/* src: chainable_api.go:69 (doc comment) */}
 ```go
-<!-- src: chainable_api.go:69 (doc comment) -->
 // Preload requests a relation (or nested dotted path) to be loaded in one
 // batched query after the main query. Args may be a func(*DB) *DB apply
 // function, a SQL condition with args, or primary-key values.
 ```
 
+{/* src: chainable_api.go:72 */}
 ```go
-<!-- src: chainable_api.go:72 -->
 func (db *DB) Preload(query string, args ...any) *DB {
 	tx := db.getInstance()
 	tx.Statement.Preloads = addPreload(tx.Statement.Preloads, strings.Split(query, "."), args)
@@ -31,8 +31,8 @@ chains that already carry an error (`preload.go:91`).
 
 ## Every relation kind, in one query
 
+{/* src: relation_test.go:159 */}
 ```go
-<!-- src: relation_test.go:159 -->
 q := db.Model(&relUser{}).Preload("Profile").Preload("Posts.Comments").Preload("Team").Preload("Tags").Order("id")
 var users []relUser
 res := q.Find(&users)
@@ -45,8 +45,8 @@ loaded, and `users[0].Tags` holds the two tags linked through the
 
 The test asserts the total statement count:
 
+{/* src: relation_test.go:184 */}
 ```go
-<!-- src: relation_test.go:184 -->
 if got := counter.count(); got != 7 {
 	t.Errorf("queries = %d, want 7 (root + 4 relations + nested + m2m junction)", got)
 }
@@ -100,8 +100,8 @@ Dotted paths of arbitrary depth follow the same rule.
 For a relation tagged `polymorphic:owner`, the child query gains a type
 filter alongside the `IN`:
 
+{/* src: preload.go:199 */}
 ```go
-<!-- src: preload.go:199 -->
 expr += " AND " + child.Statement.QuoteTo(polyType) + " = ?"
 args = append(args, relValue)
 ```
@@ -139,15 +139,15 @@ Preload args come in two forms, dispatched by type (`applyPreloadArgs`,
    (`finisher_api.go:145`): a SQL condition string with `?` placeholders and
    args, or plain primary-key values.
 
+{/* src: relation_test.go:424 */}
 ```go
-<!-- src: relation_test.go:424 -->
 db.Model(&polyOwner{}).
 	Preload("Notes", func(tx *DB) *DB { return tx.Where("body LIKE ?", "%go%") }).
 	First(&filtered, 1)
 ```
 
+{/* src: relation_test.go:434 */}
 ```go
-<!-- src: relation_test.go:434 -->
 db.Model(&polyOwner{}).
 	Preload("Notes", "body = ?", "sql note").
 	First(&conditional, 1)
@@ -171,8 +171,8 @@ Preload queries filter soft-deleted child rows exactly like top-level
 queries. `Unscoped()` on the outer chain propagates to every relation query
 issued from it (`preload.go:187`):
 
+{/* src: chainable_api.go:78 (doc comment) */}
 ```go
-<!-- src: chainable_api.go:78 (doc comment) -->
 // Unscoped disables soft-delete filtering and DELETE rewriting for the
 // statement, including relation preloads issued from it.
 ```
@@ -182,8 +182,8 @@ issued from it (`preload.go:187`):
 Preloading an unknown name fails the chain with a wrapped
 `ErrInvalidRelation` before any query runs (`preload.go:110`):
 
+{/* src: preload.go:110 */}
 ```go
-<!-- src: preload.go:110 -->
 db.AddError(fmt.Errorf("%w: %s.%s", ErrInvalidRelation, table.Name, entry.Field))
 ```
 

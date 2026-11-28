@@ -14,8 +14,8 @@ phases (`association_callbacks.go:104`):
 2. **After the root insert** — has-one, has-many, and many2many are linked
    once the root's primary key exists (`saveAfterAssociations`).
 
+{/* src: association_callbacks.go:104 (doc comment) */}
 ```go
-<!-- src: association_callbacks.go:104 (doc comment) -->
 // saveBeforeAssociations resolves belongs-to links before the root row is
 // written, so their foreign keys are available for INSERT.
 ```
@@ -28,8 +28,8 @@ rows, skip already-linked pairs.
 The phases are fixed positions in the CRUD chains — `Update` runs them too
 (`callbacks/chain.go:8`):
 
+{/* src: callbacks/chain.go:8 */}
 ```go
-<!-- src: callbacks/chain.go:8 -->
 // Create is the default create chain.
 func Create() []string {
 	return []string{
@@ -47,8 +47,8 @@ it alone — it does not re-save or re-create the referenced record
 
 ## Create with associations: before and after
 
+{/* src: relation_test.go:329 */}
 ```go
-<!-- src: relation_test.go:329 -->
 dave := &relUser{
 	Name:    "dave",
 	Profile: &relProfile{Bio: "d"},
@@ -74,8 +74,8 @@ entries.
 
 Reloading through preloads returns the full graph (`relation_test.go:342`):
 
+{/* src: relation_test.go:343 */}
 ```go
-<!-- src: relation_test.go:343 -->
 db.Model(&relUser{}).Preload("Profile").Preload("Posts").Preload("Tags").
 	First(&loaded, dave.ID)
 // loaded.Profile.Bio == "d", len(loaded.Posts) == 2, len(loaded.Tags) == 1
@@ -83,8 +83,8 @@ db.Model(&relUser{}).Preload("Profile").Preload("Posts").Preload("Tags").
 
 ### Belongs-to is created first
 
+{/* src: relation_test.go:351 */}
 ```go
-<!-- src: relation_test.go:351 -->
 eve := &relUser{Name: "eve", Team: &relTeam{Name: "newteam"}}
 if err := db.Create(eve).Error; err != nil {
 	t.Fatalf("Create belongs-to: %v", err)
@@ -107,8 +107,8 @@ written back to `eve.TeamID`, and eve's `INSERT` carries the key
 | many2many | junction rows for the source are **deleted**; the tags themselves survive |
 | belongs-to | nothing — the referenced record is untouched |
 
+{/* src: relation_test.go:363 */}
 ```go
-<!-- src: relation_test.go:363 -->
 if err := db.Delete(&relUser{}, dave.ID).Error; err != nil {
 	t.Fatalf("Delete: %v", err)
 }
@@ -132,14 +132,14 @@ key with `Updates` (non-zero fields), m2m targets are only connected. Setting
 the associated record is updated with **all** its fields, zero fields
 included (`fusion.go:99`):
 
+{/* src: fusion.go:99 (doc comment) */}
 ```go
-<!-- src: fusion.go:99 (doc comment) -->
 // FullSaveAssociations makes association saves use Save (not Create) for
 // records that already carry a primary key.
 ```
 
+{/* src: relation_test.go:446 */}
 ```go
-<!-- src: relation_test.go:446 -->
 frank := &relUser{Name: "frank", Tags: []relTag{{ID: 1, Name: "renamed"}}}
 if err := db.Session(&Session{FullSaveAssociations: true}).Create(frank).Error; err != nil {
 	t.Fatal(err)

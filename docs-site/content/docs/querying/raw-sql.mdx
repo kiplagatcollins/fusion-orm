@@ -5,8 +5,8 @@ description: Escape hatches — Exec, manual row scanning, SQL preview, and capt
 
 ## Exec
 
+{/* src: exec.go:11 */}
 ```go
-<!-- src: exec.go:11 -->
 // Exec executes raw SQL with bound arguments and returns a derived
 // instance carrying Error and RowsAffected. The statement is traced through
 // the session logger; with Config.DryRun set the SQL and args are captured
@@ -21,8 +21,8 @@ func (db *DB) Exec(sql string, args ...any) *DB {
 Arguments bind positionally; errors are recorded on the returned
 derivative, never panicked:
 
+{/* src: fusion_test.go:90 */}
 ```go
-<!-- src: fusion_test.go:90 -->
 tx := db.Exec("SELECT * FROM missing_table")
 if tx.Error == nil {
 	t.Fatal("expected error for missing table")
@@ -38,8 +38,8 @@ executing (see [DryRun](#dryrun) below).
 
 ## Row — one row, manual scan
 
+{/* src: finisher_api.go:326 */}
 ```go
-<!-- src: finisher_api.go:326 -->
 // Row builds the query and returns the first row for manual scanning.
 // rowBuildErrorSQL fails against every dialect with a deterministic error
 // (no such table), giving Row().Scan something to report when the query
@@ -52,8 +52,8 @@ func (db *DB) Row() *sql.Row {
 `Row` applies scopes, builds the chain, and hands back a standard-library
 `*sql.Row`:
 
+{/* src: crud_test.go:367 */}
 ```go
-<!-- src: crud_test.go:367 -->
 row := db.Model(&crudUser{}).Where("name = ?", "alice").Select("age").Row()
 if row == nil {
 	t.Fatal("Row returned nil")
@@ -80,8 +80,8 @@ if m.Error != nil {
 
 ## Rows — iterate, then close
 
+{/* src: finisher_api.go:348 */}
 ```go
-<!-- src: finisher_api.go:348 -->
 // Rows builds the query through the row processor and returns the result
 // set; the caller must close it.
 func (db *DB) Rows() (*sql.Rows, error)
@@ -89,8 +89,8 @@ func (db *DB) Rows() (*sql.Rows, error)
 
 The caller owns the result set and must close it:
 
+{/* src: crud_test.go:232 */}
 ```go
-<!-- src: crud_test.go:232 -->
 rows, err := db.Model(&crudUser{}).Order("id").Rows()
 if err != nil {
 	t.Fatalf("Rows: %v", err)
@@ -107,8 +107,8 @@ usual `database/sql` loop.
 
 ## Scan — the finisher that fits everything
 
+{/* src: finisher_api.go:368 */}
 ```go
-<!-- src: finisher_api.go:368 -->
 // Scan runs the accumulated query into dest.
 func (db *DB) Scan(dest any) *DB
 ```
@@ -116,16 +116,16 @@ func (db *DB) Scan(dest any) *DB
 The destination decides the strategy: struct, slice of structs, map, or
 scalar. Reduced projections make unusual destinations natural:
 
+{/* src: crud_test.go:224 */}
 ```go
-<!-- src: crud_test.go:224 -->
 var mapped map[string]any
 if err := db.Model(&crudUser{}).Select("name, age").Find(&mapped).Error; err != nil {
 	t.Fatalf("map Find: %v", err)
 }
 ```
 
+{/* src: scan_test.go:65 */}
 ```go
-<!-- src: scan_test.go:65 -->
 var total int64
 if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
 	t.Errorf("scalar Scan = %d, %v", total, err)
@@ -138,8 +138,8 @@ Scanning also honors dotted column aliases for mounted relations —
 
 ## ToSQL — preview the exact SQL
 
+{/* src: fusion.go:327 */}
 ```go
-<!-- src: fusion.go:327 -->
 // ToSQL renders the SQL that queryFn would produce, without executing it.
 // queryFn runs in a DryRun session; the captured statement text is
 // interpolated through the dialector for display:
@@ -153,8 +153,8 @@ func (db *DB) ToSQL(queryFn func(tx *DB) *DB) string {
 The chain runs in a throwaway `DryRun` session, and the captured statement
 is interpolated for display — including string escaping:
 
+{/* src: fusion_test.go:135 */}
 ```go
-<!-- src: fusion_test.go:135 -->
 got := db.ToSQL(func(tx *DB) *DB {
 	return tx.Exec("SELECT * FROM users WHERE name = ?", "O'Brien")
 })
@@ -182,8 +182,8 @@ string is not re-parsed by fusion-orm; execution always binds variables.
 
 ## DryRun — capture without executing
 
+{/* src: fusion_test.go:115 */}
 ```go
-<!-- src: fusion_test.go:115 -->
 func TestDryRunCapturesSQL(t *testing.T) {
 	db := openTestDB(t)
 

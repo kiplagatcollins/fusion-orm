@@ -71,8 +71,8 @@ see [soft delete](/docs/soft-delete).
 The parser's own test cases (`schema/tag_test.go:15-29`) are the shortest
 honest demonstration of every rule above:
 
+{/* src: schema/tag_test.go:15 */}
 ```go
-<!-- src: schema/tag_test.go:15 -->
 {"bare column", "email", "email", nil},
 {"full", "user_email,type:varchar(255),pk,autoincrement,notnull,default:now(),index,unique", "user_email", map[string]string{
 	"type": "varchar(255)", "pk": "", "autoincrement": "", "notnull": "",

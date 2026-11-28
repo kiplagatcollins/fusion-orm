@@ -8,8 +8,8 @@ one clause — `SET` — and one callback chain.
 
 ## Update — one column
 
+{/* src: finisher_api.go:200 */}
 ```go
-<!-- src: finisher_api.go:200 -->
 // Update sets one column on matching rows. A WHERE clause (or a model with
 // a primary key) is required unless AllowGlobalUpdate is set.
 ```
@@ -17,16 +17,16 @@ one clause — `SET` — and one callback chain.
 `Update(column, value)` is a thin wrapper over `Updates` with a one-key
 map. `RowsAffected` reports how many rows matched.
 
+{/* src: crud_test.go:159 */}
 ```go
-<!-- src: crud_test.go:159 -->
 ok := db.Model(&crudUser{}).Where("name = ?", "alice").Update("age", 31)
 // ok.RowsAffected == 1
 ```
 
 ## Updates — map or struct
 
+{/* src: finisher_api.go:206 */}
 ```go
-<!-- src: finisher_api.go:206 -->
 // Updates sets columns from a map or struct. A WHERE clause (or a model
 // with a primary key) is required unless AllowGlobalUpdate is set.
 ```
@@ -39,8 +39,8 @@ The two shapes differ in one important way:
   are always skipped. You cannot set a column to its zero value with a
   struct.
 
+{/* src: crud_test.go:169 */}
 ```go
-<!-- src: crud_test.go:169 -->
 updates := db.Model(&crudUser{}).
 	Where("name = ?", "bob").
 	Updates(map[string]any{"age": 26, "email": "new@example.com"})
@@ -55,8 +55,8 @@ An update whose assignments end up empty — `Updates(nil)`, or a struct
 with only zero and primary-key fields — fails with
 `fusion.ErrInvalidValue` ("no values to update"):
 
+{/* src: error_paths_test.go:50 */}
 ```go
-<!-- src: error_paths_test.go:50 -->
 {
 	name: "empty update values",
 	want: ErrInvalidValue,
@@ -70,8 +70,8 @@ When the model has an auto-update-time field (`UpdatedAt`), the update
 callback appends `SET "updated_at" = ?` — unless you are updating that
 column explicitly already. The timestamp comes from `Config.NowFunc`.
 
+{/* src: crud_test.go:385 */}
 ```go
-<!-- src: crud_test.go:385 -->
 before := alice.UpdatedAt
 _ = db.Model(&crudUser{}).Where("name = ?", "alice").Update("age", 34)
 _ = db.First(&alice, "name = ?", "alice")
@@ -81,14 +81,14 @@ _ = db.First(&alice, "name = ?", "alice")
 `UpdateColumn` and `UpdateColumns` skip **both** the hooks and the
 automatic timestamps:
 
+{/* src: finisher_api.go:228 */}
 ```go
-<!-- src: finisher_api.go:228 -->
 // UpdateColumn is Updates without hooks or automatic timestamps.
 // UpdateColumns is Updates without hooks or automatic timestamps.
 ```
 
+{/* src: crud_test.go:376 */}
 ```go
-<!-- src: crud_test.go:376 -->
 res := db.Model(&crudUser{}).Where("name = ?", "alice").UpdateColumn("age", 33)
 ```
 
@@ -99,8 +99,8 @@ to `Updates` — the WHERE clause and guard behavior are unchanged.
 
 An update with no WHERE clause is rejected:
 
+{/* src: crud_test.go:146 */}
 ```go
-<!-- src: crud_test.go:146 -->
 global := db.Model(&crudUser{}).Update("name", "everyone")
 // errors.Is(global.Error, fusion.ErrMissingWhereClause) == true
 ```
@@ -116,8 +116,8 @@ Three things satisfy the guard:
 `Updates` on a bare `Model` never sets a destination, so it always needs
 an explicit `Where` — even when the model instance carries a primary key.
 
+{/* src: crud_test.go:190 */}
 ```go
-<!-- src: crud_test.go:190 -->
 allowed := db.Session(&Session{AllowGlobalUpdate: true}).
 	Model(&crudUser{}).Update("name", "x")
 // updates all rows; RowsAffected == 3
@@ -130,8 +130,8 @@ allowed := db.Session(&Session{AllowGlobalUpdate: true}).
 
 The update chain mirrors create:
 
+{/* src: callbacks/chain.go:25 (doc comment) */}
 ```go
-<!-- src: callbacks/chain.go:25 (doc comment) -->
 // The update chain, in order: begin_tx, before_update,
 // save_before_associations, update, save_after_associations,
 // after_update, commit_or_rollback.

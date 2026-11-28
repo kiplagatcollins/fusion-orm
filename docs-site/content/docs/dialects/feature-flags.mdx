@@ -8,8 +8,8 @@ package defines one bit per optional SQL capability; each dialect declares
 support by combining flags with bitwise OR, and query builders branch on
 capability:
 
+{/* src: dialect/feature/feature.go:1-4 (doc comment) */}
 ```go
-<!-- src: dialect/feature/feature.go:1-4 (doc comment) -->
 // Package feature defines bit flags representing optional SQL dialect
 // capabilities. Each dialect declares which features it supports by
 // combining flags with the bitwise OR operator; query builders branch on
@@ -23,8 +23,8 @@ the same treatment as the in-tree ones.
 
 ## Working with the bitset
 
+{/* src: dialect/feature/feature.go:138-151 */}
 ```go
-<!-- src: dialect/feature/feature.go:138-151 -->
 // Has reports whether all bits of flag are present in f.
 func (f Feature) Has(flag Feature) bool {
 	return f&flag == flag
@@ -104,8 +104,8 @@ does not.
 
 ### SQLite
 
+{/* src: dialect/sqlite/sqlite.go:39-60 */}
 ```go
-<!-- src: dialect/sqlite/sqlite.go:39-60 -->
 // Features declares SQLite's capabilities.
 func (d *Dialector) Features() feature.Feature {
 	return feature.CTE |
@@ -137,8 +137,8 @@ multi-table flag.
 
 ### PostgreSQL
 
+{/* src: dialect/postgres/postgres.go:38-71 */}
 ```go
-<!-- src: dialect/postgres/postgres.go:38-71 -->
 // Features declares PostgreSQL's capabilities.
 func (d *Dialector) Features() feature.Feature {
 	return feature.CTE |
@@ -194,8 +194,8 @@ Builders that hit an unsupported capability do not guess or degrade
 silently. They record a `*fusion.UnsupportedFeatureError`, which wraps
 `fusion.ErrUnsupportedFeature` and **names the missing flag**:
 
+{/* src: errors.go:64-73 */}
 ```go
-<!-- src: errors.go:64-73 -->
 // UnsupportedFeatureError names the specific feature flag that a dialect
 // lacks, so callers can branch on ErrUnsupportedFeature while still seeing
 // which feature was required.
@@ -212,8 +212,8 @@ For example, starting a nested transaction against a dialect without
 `Savepoint`, or using row-value pagination without `RowValues`, produces
 an error whose `Feature` field is `"Savepoint"` / `"RowValues"` respectively:
 
+{/* src: transaction.go:151 */}
 ```go
-<!-- src: transaction.go:151 -->
 tx.AddError(NewUnsupportedFeatureError(feature.Savepoint.Name()))
 ```
 

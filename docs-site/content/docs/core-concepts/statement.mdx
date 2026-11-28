@@ -8,8 +8,8 @@ it before mutating. It carries clauses, model/destination, vars, the
 connection pool, the execution context, SQL captured for raw/DryRun
 execution, and the plugin settings store.
 
+{/* src: statement.go:11 (doc comment) */}
 ```go
-<!-- src: statement.go:11 (doc comment) -->
 // Statement carries per-chain state: clauses, model/destination, vars, the
 // connection pool, execution context, SQL captured for raw/DryRun execution,
 // and the plugin settings store. A Statement belongs to exactly one chain
@@ -18,8 +18,8 @@ execution, and the plugin settings store.
 
 ## The fields
 
+{/* src: statement.go:15 */}
 ```go
-<!-- src: statement.go:15 -->
 type Statement struct {
 	// DB is the chain instance that owns this statement.
 	DB *DB
@@ -71,8 +71,8 @@ Standard clauses don't live in a map. They ride in a fixed array indexed by
 canonical build order, with a bitmask recording presence — `Add`, `Remove`,
 `Clause`, and clone are allocation-free for the hot names.
 
+{/* src: statement.go:71 (doc comment) */}
 ```go
-<!-- src: statement.go:71 (doc comment) -->
 // slotNames is the canonical clause build order. Index i in this array is
 // the slot index for that clause; custom clauses follow after the slots.
 var slotNames = [...]string{
@@ -109,22 +109,22 @@ before `Where` compile identically.
 
 ## The registry API
 
+{/* src: statement.go:122 (doc comment) */}
 ```go
-<!-- src: statement.go:122 (doc comment) -->
 // AddClause registers or replaces c. Standard clause names land in fixed
 // slots (no allocation); custom names use the fallback map and keep their
 // first-seen build order after the standard clauses.
 func (stmt *Statement) AddClause(c clause.Interface)
 ```
 
+{/* src: statement.go:141 (doc comment) */}
 ```go
-<!-- src: statement.go:141 (doc comment) -->
 // RemoveClause drops the named clause from the statement.
 func (stmt *Statement) RemoveClause(name string)
 ```
 
+{/* src: statement.go:157 (doc comment) */}
 ```go
-<!-- src: statement.go:157 (doc comment) -->
 // Clause returns the named clause, if present.
 func (stmt *Statement) Clause(name string) clause.Interface
 ```
@@ -143,8 +143,8 @@ Two more you'll see in callbacks and plugins:
 entry-by-entry on clone, so chains never share settings — a value you set on
 a session cannot leak into a sibling chain.
 
+{/* src: statement.go:174 */}
 ```go
-<!-- src: statement.go:174 -->
 // Set stores a plugin/step value on the statement settings.
 func (stmt *Statement) Set(key string, value any)
 
@@ -163,8 +163,8 @@ registered `func(*DB)` — the statement is reachable as `db.Statement`.
 `DryRun` captures the assembled SQL and vars on `Statement` instead of
 executing — this is the same mechanism `ToSQL` builds on:
 
+{/* src: fusion_test.go:115 */}
 ```go
-<!-- src: fusion_test.go:115 -->
 tx := db.Session(&Session{DryRun: true}).Exec("SELECT * FROM users WHERE id = ?", 7)
 // tx.Statement.SQL  == "SELECT * FROM users WHERE id = ?"
 // tx.Statement.Vars == []any{7}

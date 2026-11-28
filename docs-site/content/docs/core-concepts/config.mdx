@@ -8,8 +8,8 @@ session derivative is made, so session flags never leak back to the root —
 `Session`, `WithContext`, `Debug`, and `DryRun` on a derivative leave the
 root config untouched.
 
+{/* src: fusion.go:50 (doc comment) */}
 ```go
-<!-- src: fusion.go:50 (doc comment) -->
 // Config holds session-wide settings. It is copied (shallowly) whenever a
 // session derivative is made, so session flags never leak back to the root.
 ```
@@ -62,8 +62,8 @@ every derivative.
 
 ## Example
 
+{/* src: README.md:130 */}
 ```go
-<!-- src: README.md:130 -->
 db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{
 	TranslateError:        true,
 	PrepareStmt:           true,

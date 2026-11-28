@@ -9,8 +9,8 @@ fusion-orm gives you two ways to run work atomically: a callback-style
 
 ## Transaction(fc)
 
+{/* src: transaction.go:16 (doc comment) */}
 ```go
-<!-- src: transaction.go:16 (doc comment) -->
 // Transaction runs fc inside a transaction: commit on nil error, rollback on
 // error or panic (the panic still propagates after rollback). When the
 // receiver is already inside a transaction, fc runs against a savepoint
@@ -18,8 +18,8 @@ fusion-orm gives you two ways to run work atomically: a callback-style
 // Config.DisableNestedTransaction runs it inline.
 ```
 
+{/* src: transaction_test.go:52 (adapted to the public API) */}
 ```go
-<!-- src: transaction_test.go:52 (adapted to the public API) -->
 err := db.Transaction(func(tx *fusion.DB) error {
 	return tx.Exec("INSERT INTO users (name) VALUES (?)", "alice").Error
 })
@@ -42,8 +42,8 @@ a fresh transaction (transaction_test.go:79-85).
 every statement chained off it runs inside the transaction
 (transaction.go:74). `Commit` and `Rollback` finish it:
 
+{/* src: transaction_test.go:191 (adapted to the public API) */}
 ```go
-<!-- src: transaction_test.go:191 (adapted to the public API) -->
 tx := db.Begin()
 if tx.Error != nil {
 	t.Fatalf("Begin: %v", tx.Error)
@@ -77,8 +77,8 @@ not begin a second transaction — it creates a savepoint, runs the callback
 against it, and releases the savepoint on success or rolls back to it on
 failure (transaction.go:24-48). The inner failure does not doom the outer:
 
+{/* src: transaction_test.go:113 (adapted to the public API) */}
 ```go
-<!-- src: transaction_test.go:113 (adapted to the public API) -->
 err := db.Transaction(func(outer *fusion.DB) error {
 	outer.Exec("INSERT INTO users (name) VALUES (?)", "outer")
 
@@ -109,8 +109,8 @@ inner failure fails the outer call too and everything rolls back
 control by hand. `RollbackTo` undoes statements back to the savepoint; the
 savepoint itself stays active (transaction.go:136).
 
+{/* src: transaction_test.go:234 (adapted to the public API) */}
 ```go
-<!-- src: transaction_test.go:234 (adapted to the public API) -->
 tx := db.Begin()
 tx.SavePoint("sp1")
 tx.Exec("INSERT INTO users (name) VALUES (?)", "kept")
@@ -127,8 +127,8 @@ Two validations guard every savepoint call:
   records `ErrInvalidValue` (transaction.go:154-157,
   transaction_test.go:271):
 
+{/* src: transaction_test.go:271 (adapted to the public API) */}
   ```go
-  <!-- src: transaction_test.go:271 (adapted to the public API) -->
   err := tx.SavePoint("bad name; DROP TABLE users").Error
   // errors.Is(err, fusion.ErrInvalidValue) == true
   ```

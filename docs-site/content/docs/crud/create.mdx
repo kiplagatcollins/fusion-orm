@@ -7,8 +7,8 @@ description: Create over structs and slices, CreateBatchSize chunking, primary-k
 create callback chain; the statement it builds depends only on the parsed
 schema and the dialect's feature flags.
 
+{/* src: finisher_api.go:16 */}
 ```go
-<!-- src: finisher_api.go:16 -->
 func (db *DB) Create(value any) *DB {
 	tx := db.getInstance()
 	tx.Statement.Dest = value
@@ -19,8 +19,8 @@ func (db *DB) Create(value any) *DB {
 
 ## Single insert
 
+{/* src: crud_test.go:62 */}
 ```go
-<!-- src: crud_test.go:62 -->
 u := crudUser{Name: "dave", Age: 22}
 if err := db.Create(&u).Error; err != nil {
 	panic(err)
@@ -35,8 +35,8 @@ After the INSERT, fusion-orm backfills:
 - **timestamps** — `CreatedAt` and `UpdatedAt` are set on the struct from
   `Config.NowFunc` before the row is written.
 
+{/* src: model.go:130 */}
 ```go
-<!-- src: model.go:130 -->
 // Assign through typed pointers: reflect.ValueOf(time.Time) heap-boxes
 // the value on every call, and this runs per row.
 ```
@@ -47,8 +47,8 @@ Pass the value by pointer so the backfill can reach your struct.
 
 The create chain is fixed:
 
+{/* src: callbacks/chain.go:7 (doc comment) */}
 ```go
-<!-- src: callbacks/chain.go:7 (doc comment) -->
 // The create chain, in order: begin_tx, before_create,
 // save_before_associations, create, save_after_associations,
 // after_create, commit_or_rollback.
@@ -76,8 +76,8 @@ same transaction. See
 statements as possible — one `INSERT` with multiple `VALUES` tuples — and
 every element's primary key is backfilled:
 
+{/* src: crud_test.go:83 */}
 ```go
-<!-- src: crud_test.go:83 -->
 users := make([]crudUser, 7)
 for i := range users {
 	users[i].Name = fmt.Sprintf("u%d", i)
@@ -92,8 +92,8 @@ if err := db.CreateBatchSize(3).Create(&users).Error; err != nil {
 chunked into ceil(n / size) INSERTs (7 rows at size 3 → statements of 3, 3
 and 1 rows). Without it, the whole slice is one statement.
 
+{/* src: chainable_api.go:286 */}
 ```go
-<!-- src: chainable_api.go:286 -->
 func (db *DB) CreateBatchSize(size int) *DB
 ```
 
@@ -103,8 +103,8 @@ The primary key comes back differently per dialect capability. The create
 callback branches on the dialect's `feature.InsertReturning` flag — never
 on a dialect-name string:
 
+{/* src: callbacks_default.go:261 */}
 ```go
-<!-- src: callbacks_default.go:261 -->
 returning := db.Dialector.Features().Has(feature.InsertReturning)
 ```
 
@@ -151,8 +151,8 @@ batch). Since v0.3.1, that single-statement path skips the synthetic
 (the operation is atomic by itself; the wrapping added round-trips without
 extending atomicity).
 
+{/* src: fusion.go:53 (doc comment) */}
 ```go
-<!-- src: fusion.go:53 (doc comment) -->
 // SkipDefaultTransaction disables the implicit transaction wrapping
 // single create/update/delete operations.
 ```

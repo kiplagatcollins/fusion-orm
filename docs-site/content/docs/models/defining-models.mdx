@@ -8,8 +8,8 @@ the struct into a `*schema.Table`: fields, primary keys, relations, and hook
 presence. The parse is cached per type — repeated parses return the
 identical pointer — so a query never pays for reflection again.
 
+{/* src: schema/table.go:99 (doc comment) */}
 ```go
-<!-- src: schema/table.go:99 (doc comment) -->
 // Parse parses model (a struct or pointer to struct) and returns its cached
 // Table. Repeated parses return the identical pointer.
 ```
@@ -29,8 +29,8 @@ during parse (`schema/field.go:212-234`):
 | `UpdatedAt` | `AutoUpdateTime`: set at insert and update time. |
 | `DeletedAt` | Soft delete: every non-`Unscoped` query adds `deleted_at IS NULL`, and `Delete` writes the timestamp instead of removing the row. |
 
+{/* src: schema/field.go:228 */}
 ```go
-<!-- src: schema/field.go:228 -->
 PrimaryKey: tag.Has("pk") || tag.Has("primarykey") || sf.Name == "ID",
 ```
 
@@ -46,16 +46,16 @@ By default the table name is the pluralized snake_case model name
 (`schema/table.go:172-174`). Implement the `schema.Tabler` interface to
 override it:
 
+{/* src: schema/naming.go:15 (doc comment) */}
 ```go
-<!-- src: schema/naming.go:15 (doc comment) -->
 // Tabler lets a model override its table name.
 type Tabler interface {
 	TableName() string
 }
 ```
 
+{/* src: example_test.go:14 */}
 ```go
-<!-- src: example_test.go:14 -->
 type exampleUser struct {
 	ID      int64           `fusion:"pk,autoincrement"`
 	Name    string          `fusion:"notnull"`
@@ -91,8 +91,8 @@ a nil pointer renders as `NULL` on write, and scanning `NULL` leaves the
 pointer nil. Scanning into a nil pointer for an embedded struct allocates
 it on demand (`schema/field.go:117-125`):
 
+{/* src: schema/field.go:116 (doc comment) */}
 ```go
-<!-- src: schema/field.go:116 (doc comment) -->
 // Scan assigns src to the field, allocating nil embedded pointers as needed.
 ```
 
@@ -106,8 +106,8 @@ columns of the outer table. A **named** struct field is flattened too, when
 it carries an `embed` tag whose *value* is a column-name prefix
 (`schema/table.go:276-289`):
 
+{/* src: schema/table_test.go:16 */}
 ```go
-<!-- src: schema/table_test.go:16 -->
 type tableUser struct {
 	auditFields
 	Name string
@@ -138,15 +138,15 @@ the parse walks the struct tree, not the embedding boundary
 
 A field tagged `fusion:"-"` is skipped entirely — no column, no metadata:
 
+{/* src: schema/table.go:222 */}
 ```go
-<!-- src: schema/table.go:222 -->
 if tag.Has("-") {
 	continue
 }
 ```
 
+{/* src: schema/field_test.go:15 */}
 ```go
-<!-- src: schema/field_test.go:15 -->
 type closureModel struct {
 	Bool    bool
 	I       int
@@ -165,8 +165,8 @@ type closureModel struct {
 }
 ```
 
+{/* src: schema/field_test.go:47 */}
 ```go
-<!-- src: schema/field_test.go:47 -->
 if table.Column("ignored") != nil {
 	t.Error("fusion:\"-\" field was parsed")
 }
@@ -177,8 +177,8 @@ if table.Column("ignored") != nil {
 Pulling the pieces together — several field kinds, a tag-set column, a
 read-only field, and a write-only field:
 
+{/* src: schema/field_test.go:80 */}
 ```go
-<!-- src: schema/field_test.go:80 -->
 type metaModel struct {
 	ID        int64  `fusion:"pk,autoincrement"`
 	Email     string `fusion:"user_email,notnull,index"`

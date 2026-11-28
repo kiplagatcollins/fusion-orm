@@ -8,8 +8,8 @@ Every derived identifier flows through a `Namer`
 `schema.NamingStrategy`, which derives **pluralized snake_case** database
 names, gorm-style.
 
+{/* src: schema/naming.go:25 (doc comment) */}
 ```go
-<!-- src: schema/naming.go:25 (doc comment) -->
 // Namer maps Go identifiers to database identifiers. NamingStrategy is the
 // default implementation; each Tables cache is bound to one Namer.
 type Namer interface {
@@ -24,8 +24,8 @@ type Namer interface {
 
 ## NamingStrategy fields
 
+{/* src: schema/naming.go:38 (doc comment) */}
 ```go
-<!-- src: schema/naming.go:38 (doc comment) -->
 // NamingStrategy derives pluralized snake_case database names, gorm-style.
 type NamingStrategy struct {
 	TablePrefix         string
@@ -48,8 +48,8 @@ Set it through `Config.NamingStrategy` at `Open` time
 (`fusion.go:73-74`); the zero value is the default strategy
 (`fusion.go:181-182`):
 
+{/* src: fusion_test.go:352 */}
 ```go
-<!-- src: fusion_test.go:352 -->
 db := openTestDB(t, &Config{
 	NamingStrategy: schema.NamingStrategy{SingularTable: true, TablePrefix: "app_"},
 	StrictTags:     true,
@@ -88,8 +88,8 @@ With `SingularTable: true, TablePrefix: "app_"`, `User` becomes `app_user`
 The `Tabler` interface beats the strategy outright — no prefix, no
 pluralization (`schema/table.go:204-210`):
 
+{/* src: example_test.go:21 */}
 ```go
-<!-- src: example_test.go:21 -->
 func (exampleUser) TableName() string { return "example_users" }
 ```
 
@@ -99,8 +99,8 @@ func (exampleUser) TableName() string { return "example_users" }
 (`schema/naming.go:61-69`). An already-lowercase name passes through with
 just the prefix; a CamelCase name is snake_cased and pluralized:
 
+{/* src: schema/naming_test.go:60 */}
 ```go
-<!-- src: schema/naming_test.go:60 -->
 {"JoinTableName lowercase", ns.JoinTableName("user_post"), "user_post"},
 {"JoinTableName camel", ns.JoinTableName("UserPost"), "user_posts"},
 ```
@@ -115,8 +115,8 @@ Constraints and indexes are named `fk_/idx_/uni_<table>_<column>`
 (`schema/naming.go:72-84`), all capped at `IdentifierMaxLength` (default
 64) with a hash suffix when longer:
 
+{/* src: schema/naming_test.go:62 */}
 ```go
-<!-- src: schema/naming_test.go:62 -->
 {"FKName", ns.FKName("users", "account_id"), "fk_users_account_id"},
 {"IndexName", ns.IndexName("users", "email"), "idx_users_email"},
 {"UniqueName", ns.UniqueName("users", "email"), "uni_users_email"},

@@ -23,8 +23,8 @@ is what registers the driver, and `Initialize` simply calls
 
 ## The Dialector interface
 
+{/* src: dialect/dialect.go:42-69 */}
 ```go
-<!-- src: dialect/dialect.go:42-69 -->
 type Dialector interface {
 	// Name returns the dialect name.
 	Name() Name
@@ -57,8 +57,8 @@ type Dialector interface {
 
 `Name()` returns one of the two constants:
 
+{/* src: dialect/dialect.go:28-33 */}
 ```go
-<!-- src: dialect/dialect.go:28-33 -->
 const (
 	// SQLite is the pure-Go SQLite dialect.
 	SQLite Name = "sqlite"
@@ -70,8 +70,8 @@ const (
 The placeholder styles diverge exactly where you would expect — SQLite
 renders `?`, PostgreSQL renders `$n`:
 
+{/* src: dialect/base.go:157-166 */}
 ```go
-<!-- src: dialect/base.go:157-166 -->
 // BindVarToQuestion appends "?" regardless of index (SQLite style).
 func (BaseDialect) BindVarToQuestion(b []byte, _ int) []byte {
 	return append(b, '?')
@@ -90,8 +90,8 @@ constraint errors onto the shared sentinels
 `ErrCheckConstraintViolated`). It is enabled with
 `Config.TranslateError`.
 
+{/* src: dialect/dialect.go:71-77 (doc comment) */}
 ```go
-<!-- src: dialect/dialect.go:71-77 (doc comment) -->
 // ErrorTranslator is an optional Dialector capability: it maps driver-level
 // constraint errors onto the fusion sentinel errors
 // (ErrDuplicatedKey / ErrForeignKeyViolated / ErrCheckConstraintViolated).
@@ -108,8 +108,8 @@ override only what differs (SQLite's `X'...'` byte literal, the placeholder
 style). The appenders are where injection is won or lost, so they carry
 explicit guards. From the interface's own contract:
 
+{/* src: dialect/dialect.go:37-41 (doc comment) */}
 ```go
-<!-- src: dialect/dialect.go:37-41 (doc comment) -->
 // The value appenders (AppendString and friends) render literals; they must
 // never string-concatenate user data — quoting and escaping only. AppendString
 // rejects NUL bytes, and the numeric appenders guard against rendering a
@@ -124,8 +124,8 @@ Concretely:
   stripping the byte, because a stripped value would differ from the one
   the caller supplied.
 
+{/* src: dialect/base.go:11-14 (doc comment) */}
 ```go
-<!-- src: dialect/base.go:11-14 (doc comment) -->
 // ErrStringNUL is reported when a string value contains a NUL byte (0x00).
 // Silently stripping it would store a value different from the one the
 // caller supplied; PostgreSQL rejects NUL in text outright.
@@ -137,8 +137,8 @@ var ErrStringNUL = errors.New("fusion: string contains a NUL byte (0x00)")
   The guard inserts a space; it mirrors bun's fix for the CVE-2024-44906
   class.
 
+{/* src: dialect/append.go:66-75 */}
 ```go
-<!-- src: dialect/append.go:66-75 -->
 // guardLineComment inserts a space when a negative numeric literal would be
 // appended immediately after a '-'. Without it, "col-?" formatted with -1
 // becomes "col--1", where "--" starts a SQL line comment usable for
@@ -165,8 +165,8 @@ You almost never call appenders yourself, but `Explain` does — it
 interpolates bound variables into a query string *for display*, using the
 dialector's appenders (guards included):
 
+{/* src: dialect/dialect.go:98-102 (doc comment) */}
 ```go
-<!-- src: dialect/dialect.go:98-102 (doc comment) -->
 // Explain interpolates vars into query for logging and ToSQL output. It
 // understands both "?" and "$n" placeholders, skips quoted string and
 // identifier sections, and renders values through the dialector's appenders
@@ -182,20 +182,20 @@ literals. Raw concatenation of user input bypasses every guard above.
 
 ## Opening a database
 
+{/* src: dialect/sqlite/sqlite.go:27-29 (doc comment) */}
 ```go
-<!-- src: dialect/sqlite/sqlite.go:27-29 (doc comment) -->
 // Open returns a Dialector that will open dsn (a file path, ":memory:", or a
 // modernc DSN such as "file:test.db?_pragma=busy_timeout(5000)").
 ```
 
+{/* src: dialect/postgres/postgres.go:26-28 (doc comment) */}
 ```go
-<!-- src: dialect/postgres/postgres.go:26-28 (doc comment) -->
 // Open returns a Dialector that will open dsn (a URL such as
 // "postgres://user:pass@localhost/db" or a keyword/value string).
 ```
 
+{/* src: (doc comment) */}
 ```go
-<!-- src: (doc comment) -->
 db, err := fusion.Open(sqlite.Open("app.db"))
 // or
 db, err := fusion.Open(postgres.Open("postgres://user:pass@localhost/app"))
@@ -216,8 +216,8 @@ flags, never on dialect-name strings — see
 
 A minimal sketch (interface shape only — not runnable as-is):
 
+{/* src: (doc comment) */}
 ```go
-<!-- src: (doc comment) -->
 type MyDBDialector struct {
 	dialect.BaseDialect // inherit all appenders
 	dsn                 string

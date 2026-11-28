@@ -5,8 +5,8 @@ description: Every field of fusion.Config and fusion.Session — types, defaults
 
 `Config` holds session-wide settings passed to `Open`:
 
+{/* src: fusion.go:107 (doc comment) */}
 ```go
-<!-- src: fusion.go:107 (doc comment) -->
 db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{Logger: l})
 ```
 
@@ -50,8 +50,8 @@ and shared read-only by every derivative.
 
 `Session` configures a derivative created by `DB.Session`:
 
+{/* src: fusion.go:253 (doc comment, trimmed) */}
 ```go
-<!-- src: fusion.go:253 (doc comment, trimmed) -->
 // Flags on config are one-way overrides onto a copied Config; the
 // receiver's Config is never mutated.
 tx := db.Session(&fusion.Session{DryRun: true})

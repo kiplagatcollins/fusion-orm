@@ -10,8 +10,8 @@ names, constraints, indexes, and relations; a small set of field-name
 conventions (`ID`, `CreatedAt`, `UpdatedAt`, `DeletedAt`) work with no tag
 at all.
 
+{/* src: crud_test.go:16 */}
 ```go
-<!-- src: crud_test.go:16 -->
 type crudUser struct {
 	ID        int64 `fusion:"pk,autoincrement"`
 	Name      string

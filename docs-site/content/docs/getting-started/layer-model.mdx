@@ -10,8 +10,8 @@ chaining; the API layer never assembles SQL directly. SQL is built as
 `[]byte` through per-dialect appenders and executed through `database/sql`
 (or the prepared-stmt cache wrapper).
 
+{/* src: docs/ARCHITECTURE.md:9 */}
 ```text
-<!-- src: docs/ARCHITECTURE.md:9 -->
 [user code] → [chainable_api / finisher_api / generics G[T]]
                      ↓ getInstance() (copy-on-write)
               [Statement + clause registry]

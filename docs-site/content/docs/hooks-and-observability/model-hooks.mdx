@@ -19,8 +19,8 @@ fusion-orm detects hooks in two equivalent forms:
 
 ## The eight hooks
 
+{/* src: hook.go:8-9 (doc comment) */}
 ```go
-<!-- src: hook.go:8-9 (doc comment) -->
 // The hook interfaces below are the compile-time-safe forms of the methods
 // schema detects by name at parse time. A model may implement any subset.
 ```
@@ -41,8 +41,8 @@ Every interface carries exactly one method with the same signature:
 statement — a derivative `*DB`, so you can chain on it or read its
 `Statement` without touching the root.
 
+{/* src: hook.go:12-14 */}
 ```go
-<!-- src: hook.go:12-14 -->
 type BeforeCreater interface {
 	BeforeCreate(tx *DB) error
 }
@@ -59,14 +59,14 @@ seen; `func (u *User) BeforeCreate(...)` is.
 The schema parser records which of the eight names are present on the
 model's pointer type, once, the first time the model is used:
 
+{/* src: schema/table.go:17-18 (doc comment) */}
 ```go
-<!-- src: schema/table.go:17-18 (doc comment) -->
 // Hooks records which model hook methods are present, detected at parse
 // time.
 ```
 
+{/* src: schema/table.go:298-301 */}
 ```go
-<!-- src: schema/table.go:298-301 -->
 var hookNames = []string{
 	"BeforeCreate", "AfterCreate", "BeforeUpdate", "AfterUpdate",
 	"BeforeDelete", "AfterDelete", "BeforeFind", "AfterFind",
@@ -76,8 +76,8 @@ var hookNames = []string{
 At runtime, each default CRUD chain carries a `namedHook` callback that
 checks the recorded set first:
 
+{/* src: callbacks_default.go:127-135 */}
 ```go
-<!-- src: callbacks_default.go:127-135 -->
 // Hook dispatch is opt-in by method presence: skip the reflection
 // (modelValues + MethodByName) entirely for models without hooks.
 table, err := db.modelTable()
@@ -94,8 +94,8 @@ reflection, no allocation.
 
 ## A model with hooks
 
+{/* src: crud_test.go:393-418 */}
 ```go
-<!-- src: crud_test.go:393-418 -->
 type hookUser struct {
 	ID        int64 `fusion:"pk,autoincrement"`
 	Name      string
@@ -127,8 +127,8 @@ A realistic `BeforeCreate` derives a value before the INSERT renders; an
 through the session `tx`. The compile-time-safe interfaces let you pin the
 contract in code — a signature drift becomes a build failure:
 
+{/* src: (doc comment) */}
 ```go
-<!-- src: (doc comment) -->
 var _ fusion.BeforeCreater = (*User)(nil)
 var _ fusion.AfterFinder   = (*User)(nil)
 ```
@@ -139,8 +139,8 @@ For one `Create`, `BeforeCreate` fires before the row write and
 single record: `[before_create after_create after_find]`.
 </Callout>
 
+{/* src: crud_test.go:436-447 */}
 ```go
-<!-- src: crud_test.go:436-447 -->
 u := hookUser{Name: "hooked"}
 if err := db.Create(&u).Error; err != nil {
 	t.Fatalf("Create: %v", err)
@@ -158,8 +158,8 @@ A hook returns `error`. The error goes into the chain's single error slot
 and the remaining callbacks for that statement are skipped — the write
 never happens if `BeforeCreate` fails.
 
+{/* src: model.go:164-169 */}
 ```go
-<!-- src: model.go:164-169 -->
 results := method.Call([]reflect.Value{reflect.ValueOf(db)})
 for _, result := range results {
 	if err, ok := result.Interface().(error); ok {
@@ -168,8 +168,8 @@ for _, result := range results {
 }
 ```
 
+{/* src: model.go:172-177 */}
 ```go
-<!-- src: model.go:172-177 -->
 func callHooksOnValues(db *DB, values []reflect.Value, name string) {
 	for i := range values {
 		callHook(db, values[i].Addr().Interface(), name)
@@ -193,8 +193,8 @@ in the library set it for you:
   timestamps". They set `SkipHooks` and `SkipTimestamps`, then delegate to
   `Updates`.
 
+{/* src: finisher_api.go:233-239 */}
 ```go
-<!-- src: finisher_api.go:233-239 -->
 // UpdateColumns is Updates without hooks or automatic timestamps.
 func (db *DB) UpdateColumns(values any) *DB {
 	tx := db.getInstance()
@@ -208,8 +208,8 @@ func (db *DB) UpdateColumns(values any) *DB {
   while associating objects set `SkipHooks` so incidental writes do not
   trigger your hooks.
 
+{/* src: association.go:197-199 */}
 ```go
-<!-- src: association.go:197-199 -->
 tx := a.db.Session(&Session{NewDB: true}).getInstance()
 tx.Statement.SkipHooks = true
 tx.Statement.Set("fusion:skip_associations", true)
@@ -218,8 +218,8 @@ tx.Statement.Set("fusion:skip_associations", true)
 You can set the flag on your own sessions too — it is an ordinary
 `Statement` field consulted by `callHook` before dispatch:
 
+{/* src: model.go:152-155 */}
 ```go
-<!-- src: model.go:152-155 -->
 func callHook(db *DB, model any, name string) {
 	if db.Statement.SkipHooks || model == nil {
 		return

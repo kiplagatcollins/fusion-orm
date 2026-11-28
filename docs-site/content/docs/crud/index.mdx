@@ -8,13 +8,13 @@ query, update, or delete callback chain and reports through exactly two
 fields — `Error` and `RowsAffected`. Chainables prepare the statement;
 finishers execute it.
 
+{/* src: finisher_api.go:16 (doc comment) */}
 ```go
-<!-- src: finisher_api.go:16 (doc comment) -->
 // Create inserts value (a struct or slice of structs).
 ```
 
+{/* src: finisher_api.go:16,81,202,287 (illustrative composite) */}
 ```go
-<!-- src: finisher_api.go:16,81,202,287 (illustrative composite) -->
 db.Create(&user)                                    // INSERT
 db.Find(&users, "age > ?", 18)                      // SELECT
 db.Model(&User{}).Where("id = ?", 1).Update("age", 31) // UPDATE

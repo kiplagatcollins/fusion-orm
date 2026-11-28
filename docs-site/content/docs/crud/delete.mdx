@@ -3,8 +3,8 @@ title: Delete
 description: Delete by key, struct, or condition; soft-delete rewriting, Unscoped, and the global-delete guard.
 ---
 
+{/* src: finisher_api.go:285 */}
 ```go
-<!-- src: finisher_api.go:285 -->
 // Delete removes matching rows. A WHERE clause (or value with a primary
 // key) is required unless AllowGlobalUpdate is set.
 ```
@@ -18,8 +18,8 @@ depends on whether the model carries a soft-delete field.
 (composite-key models reject scalars with `ErrInvalidValue`; see
 [composite primary keys](/docs/models/composite-primary-keys)):
 
+{/* src: soft_delete_test.go:56 */}
 ```go
-<!-- src: soft_delete_test.go:56 -->
 // given a fetched slice `all`, delete the first row by its key:
 if err := db.Delete(&softUser{}, all[0].ID).Error; err != nil {
 	panic(err)
@@ -29,8 +29,8 @@ if err := db.Delete(&softUser{}, all[0].ID).Error; err != nil {
 **By struct condition** — a model value with non-zero fields becomes the
 WHERE clause:
 
+{/* src: crud_test.go:179 */}
 ```go
-<!-- src: crud_test.go:179 -->
 del := db.Delete(&crudUser{Name: "carol"})
 // DELETE FROM "crud_users" WHERE "name" = 'carol'
 ```
@@ -38,8 +38,8 @@ del := db.Delete(&crudUser{Name: "carol"})
 **By explicit condition** — chain `Where` and pass a model (or `nil`) as
 the value:
 
+{/* src: crud_test.go:154 */}
 ```go
-<!-- src: crud_test.go:154 -->
 globalDelete := db.Model(&crudUser{}).Delete(nil)
 // no conditions anywhere: ErrMissingWhereClause
 
@@ -61,8 +61,8 @@ A delete with no conditions anywhere — no WHERE, no non-zero model fields
 **before** the soft-delete rewrite, so the injected live-row filter cannot
 satisfy it and turn a mistake into a global soft delete:
 
+{/* src: audit_fixes_test.go:92 */}
 ```go
-<!-- src: audit_fixes_test.go:92 -->
 // TestAuditGlobalSoftDeleteRequiresWhere: Delete without any caller
 // conditions on a soft-deletable model must fail with ErrMissingWhereClause
 // instead of soft-deleting every live row.
@@ -78,8 +78,8 @@ field `fusion:"softdelete"`), `Delete` does not remove the row — it
 rewrites the statement into an update of that column, and appends the
 live-row filter so only live rows are affected:
 
+{/* src: soft_delete.go:189 (doc comment) */}
 ```go
-<!-- src: soft_delete.go:189 (doc comment) -->
 // rewriteSoftDelete converts DELETE into an UPDATE of the soft-delete
 // column. It reports whether the rewrite happened.
 ```
@@ -104,14 +104,14 @@ model surface, including `Restore` and custom zero/delete values.
 `Unscoped()` disables both the DELETE rewrite and the query filter for
 that statement:
 
+{/* src: chainable_api.go:78 */}
 ```go
-<!-- src: chainable_api.go:78 -->
 // Unscoped disables soft-delete filtering and DELETE rewriting for the
 // statement, including relation preloads issued from it.
 ```
 
+{/* src: soft_delete_test.go:68 */}
 ```go
-<!-- src: soft_delete_test.go:68 -->
 // `all[0]` is a previously fetched row; Unscoped still finds it:
 var hidden softUser
 if err := db.Unscoped().First(&hidden, all[0].ID).Error; err != nil {
@@ -126,8 +126,8 @@ The same chainable switches a soft-delete model's `Delete` back to a real
 
 The delete chain:
 
+{/* src: callbacks/chain.go:35 (doc comment) */}
 ```go
-<!-- src: callbacks/chain.go:35 (doc comment) -->
 // The delete chain, in order: begin_tx, before_delete,
 // delete_before_associations, delete, after_delete, commit_or_rollback.
 ```

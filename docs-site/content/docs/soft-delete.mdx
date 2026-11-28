@@ -9,15 +9,15 @@ rows whose column is set. The whole feature is driven by one field type:
 
 ## The type
 
+{/* src: soft_delete.go:15 (doc comment) */}
 ```go
-<!-- src: soft_delete.go:15 (doc comment) -->
 // DeletedAt is a nullable soft-delete timestamp. Its zero value means the row
 // is live; Value renders it as NULL so the default query condition is
 // "deleted_at IS NULL".
 ```
 
+{/* src: soft_delete.go:18 */}
 ```go
-<!-- src: soft_delete.go:18 -->
 type DeletedAt struct {
 	Time  time.Time
 	Valid bool
@@ -39,8 +39,8 @@ A deleted row has `Valid == true` and renders its timestamp.
 
 Add a `DeletedAt` field — the base models already carry one:
 
+{/* src: model_base.go:15 */}
 ```go
-<!-- src: model_base.go:15 -->
 type Model struct {
 	ID        uint64 `fusion:"pk,autoincrement"`
 	CreatedAt time.Time
@@ -51,8 +51,8 @@ type Model struct {
 
 Or declare it yourself:
 
+{/* src: soft_delete_test.go:11 */}
 ```go
-<!-- src: soft_delete_test.go:11 -->
 type softUser struct {
 	ID        int64 `fusion:"pk,autoincrement"`
 	Name      string
@@ -71,8 +71,8 @@ table's soft-delete field. No other wiring is needed.
 sets the soft-delete column (soft_delete.go:191). For a `DeletedAt` field the
 written value is the session's `NowFunc()` timestamp:
 
+{/* src: example_test.go:137 */}
 ```go
-<!-- src: example_test.go:137 -->
 user := exampleSoftUser{Name: "Ada"}
 db.Create(&user)
 db.Delete(&exampleSoftUser{}, user.ID)
@@ -101,8 +101,8 @@ A top-level `OR` in your conditions would bind tighter than the appended
 The injection regroups caller conditions first, so the predicate renders
 `"(a OR b) AND deleted_at IS NULL"` (soft_delete.go:148-166):
 
+{/* src: soft_delete.go:148 (doc comment) */}
 ```go
-<!-- src: soft_delete.go:148 (doc comment) -->
 // A top-level OR in the caller's conditions would bind tighter than the
 // appended AND ("a OR b AND deleted_at IS NULL"), letting deleted rows
 // back in — regroup everything so it renders "(a OR b) AND deleted...".
@@ -115,8 +115,8 @@ The injection regroups caller conditions first, so the predicate renders
 `Delete` stays a real `DELETE` (soft_delete.go:136, soft_delete.go:192). It
 also applies to relation preloads issued from the chain.
 
+{/* src: soft_delete_test.go:68 */}
 ```go
-<!-- src: soft_delete_test.go:68 -->
 var hidden softUser
 if err := db.Unscoped().First(&hidden, all[0].ID).Error; err != nil {
 	t.Fatalf("Unscoped First: %v", err)
@@ -142,8 +142,8 @@ deleted rows too.
 back to its zero value (soft_delete.go:227). For a `DeletedAt` field the
 zero value is `NULL`.
 
+{/* src: soft_delete_test.go:74 */}
 ```go
-<!-- src: soft_delete_test.go:74 -->
 if err := db.Restore(&softUser{ID: all[0].ID}).Error; err != nil {
 	t.Fatalf("Restore: %v", err)
 }
@@ -158,8 +158,8 @@ You do not have to use a timestamp. Any field can be the soft-delete column
 if it carries the `softdelete` tag; `zerovalue` sets the "live" value and
 `deletevalue` the "deleted" value. A boolean flag is the common shape:
 
+{/* src: soft_delete_test.go:17 */}
 ```go
-<!-- src: soft_delete_test.go:17 -->
 type softFlag struct {
 	ID      int64 `fusion:"pk,autoincrement"`
 	Name    string
@@ -171,8 +171,8 @@ With this model, `Delete` writes `removed = true` and queries filter on
 `removed = false` — a live-row condition of `= ?` instead of `IS NULL`
 (soft_delete.go:91). Deleting works exactly like the timestamp version:
 
+{/* src: soft_delete_test.go:82 */}
 ```go
-<!-- src: soft_delete_test.go:82 -->
 db.Delete(&softFlag{}, 1)
 // scoped Count sees 0 rows; Unscoped count sees 1
 ```
@@ -184,8 +184,8 @@ anything else the session's `NowFunc()` (soft_delete.go:103).
 
 ## The full round trip
 
+{/* src: soft_delete_test.go:49 (excerpt) */}
 ```go
-<!-- src: soft_delete_test.go:49 (excerpt) -->
 db.Model(&softUser{}).Find(&all)          // 2 live rows
 db.Delete(&softUser{}, all[0].ID)         // UPDATE ... SET deleted_at
 db.Model(&softUser{}).Find(&live)         // 1 row; the deleted one is hidden
@@ -195,8 +195,8 @@ db.Restore(&softUser{ID: all[0].ID})      // back to 2 live rows
 
 ## End to end
 
+{/* src: example_test.go:137 */}
 ```go
-<!-- src: example_test.go:137 -->
 func ExampleDB_Unscoped() {
 	e := newExample()
 	defer e.close()

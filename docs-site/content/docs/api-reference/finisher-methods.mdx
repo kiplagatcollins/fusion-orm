@@ -11,8 +11,8 @@ scan back into `dest`, and the derivative `*DB` reports the outcome.
 Every finisher returns the derivative `*DB`, which reports through
 exactly two fields:
 
+{/* src: fusion.go:151 */}
 ```go
-<!-- src: fusion.go:151 -->
 // Error is the single error slot for the chain (see AddError).
 Error error
 // RowsAffected is set by finishers that execute DML.
@@ -33,8 +33,8 @@ error stays the `errors.Is` head, later errors append with `; %w`. See
 
 #### `Create(value any)`
 
+{/* src: finisher_api.go:16 */}
 ```go
-<!-- src: finisher_api.go:16 -->
 func (db *DB) Create(value any) *DB
 ```
 
@@ -48,8 +48,8 @@ db.Create(&user)
 
 #### `Save(value any)`
 
+{/* src: finisher_api.go:28 */}
 ```go
-<!-- src: finisher_api.go:28 -->
 func (db *DB) Save(value any) *DB
 ```
 
@@ -59,8 +59,8 @@ updated by that key, rows without one are inserted.
 
 #### `Update(column string, value any)`
 
+{/* src: finisher_api.go:202 */}
 ```go
-<!-- src: finisher_api.go:202 -->
 func (db *DB) Update(column string, value any) *DB
 ```
 
@@ -69,8 +69,8 @@ primary key) is required unless `AllowGlobalUpdate` is set.
 
 #### `Updates(values any)`
 
+{/* src: finisher_api.go:208 */}
 ```go
-<!-- src: finisher_api.go:208 -->
 func (db *DB) Updates(values any) *DB
 ```
 
@@ -83,8 +83,8 @@ db.Model(&User{}).Where("id = ?", 1).Updates(map[string]any{"name": "Ada"})
 
 #### `UpdateColumn(column string, value any)`
 
+{/* src: finisher_api.go:229 */}
 ```go
-<!-- src: finisher_api.go:229 -->
 func (db *DB) UpdateColumn(column string, value any) *DB
 ```
 
@@ -92,8 +92,8 @@ func (db *DB) UpdateColumn(column string, value any) *DB
 
 #### `UpdateColumns(values any)`
 
+{/* src: finisher_api.go:234 */}
 ```go
-<!-- src: finisher_api.go:234 -->
 func (db *DB) UpdateColumns(values any) *DB
 ```
 
@@ -101,8 +101,8 @@ func (db *DB) UpdateColumns(values any) *DB
 
 #### `Delete(value any, conds ...any)`
 
+{/* src: finisher_api.go:287 */}
 ```go
-<!-- src: finisher_api.go:287 -->
 func (db *DB) Delete(value any, conds ...any) *DB
 ```
 
@@ -117,8 +117,8 @@ db.Model(&User{}).Where("active = ?", false).Delete(nil)
 
 #### `Restore(value any)`
 
+{/* src: soft_delete.go:227 */}
 ```go
-<!-- src: soft_delete.go:227 -->
 func (db *DB) Restore(value any) *DB
 ```
 
@@ -129,8 +129,8 @@ to restore; the model must have a soft-delete field and a primary key.
 
 #### `Find(dest any, conds ...any)`
 
+{/* src: finisher_api.go:81 */}
 ```go
-<!-- src: finisher_api.go:81 -->
 func (db *DB) Find(dest any, conds ...any) *DB
 ```
 
@@ -144,8 +144,8 @@ db.Find(&users)
 
 #### `First(dest any, conds ...any)`
 
+{/* src: finisher_api.go:95 */}
 ```go
-<!-- src: finisher_api.go:95 -->
 func (db *DB) First(dest any, conds ...any) *DB
 ```
 
@@ -155,8 +155,8 @@ Scans the first row ordered by primary key; a miss returns
 
 #### `Take(dest any, conds ...any)`
 
+{/* src: finisher_api.go:100 */}
 ```go
-<!-- src: finisher_api.go:100 -->
 func (db *DB) Take(dest any, conds ...any) *DB
 ```
 
@@ -165,8 +165,8 @@ returns `ErrRecordNotFound`.
 
 #### `Last(dest any, conds ...any)`
 
+{/* src: finisher_api.go:114 */}
 ```go
-<!-- src: finisher_api.go:114 -->
 func (db *DB) Last(dest any, conds ...any) *DB
 ```
 
@@ -174,8 +174,8 @@ Scans the last row ordered by primary key descending.
 
 #### `Count(count *int64)`
 
+{/* src: finisher_api.go:305 */}
 ```go
-<!-- src: finisher_api.go:305 -->
 func (db *DB) Count(count *int64) *DB
 ```
 
@@ -190,8 +190,8 @@ db.Model(&User{}).Where("active = ?", true).Count(&n)
 
 #### `Pluck(column string, dest any)`
 
+{/* src: finisher_api.go:318 */}
 ```go
-<!-- src: finisher_api.go:318 -->
 func (db *DB) Pluck(column string, dest any) *DB
 ```
 
@@ -199,8 +199,8 @@ Scans one column into dest (a slice or scalar).
 
 #### `FindInBatches(dest any, batchSize int, fc func(tx *DB, batch int) error)`
 
+{/* src: finisher_api.go:378 */}
 ```go
-<!-- src: finisher_api.go:378 -->
 func (db *DB) FindInBatches(dest any, batchSize int, fc func(tx *DB, batch int) error) *DB
 ```
 
@@ -210,8 +210,8 @@ requires the dialect's `RowValues` feature.
 
 #### `FirstOrInit(dest any, conds ...any)`
 
+{/* src: finisher_api.go:475 */}
 ```go
-<!-- src: finisher_api.go:475 -->
 func (db *DB) FirstOrInit(dest any, conds ...any) *DB
 ```
 
@@ -220,8 +220,8 @@ Finds the first matching row or initializes dest from the conditions and
 
 #### `FirstOrCreate(dest any, conds ...any)`
 
+{/* src: finisher_api.go:502 */}
 ```go
-<!-- src: finisher_api.go:502 -->
 func (db *DB) FirstOrCreate(dest any, conds ...any) *DB
 ```
 
@@ -235,8 +235,8 @@ db.Where(&User{Name: "Ada"}).Attrs(User{Active: true}).FirstOrCreate(&user)
 
 #### `Scan(dest any)`
 
+{/* src: finisher_api.go:369 */}
 ```go
-<!-- src: finisher_api.go:369 -->
 func (db *DB) Scan(dest any) *DB
 ```
 
@@ -244,8 +244,8 @@ Runs the accumulated query into dest.
 
 #### `Row()`
 
+{/* src: finisher_api.go:332 */}
 ```go
-<!-- src: finisher_api.go:332 -->
 func (db *DB) Row() *sql.Row
 ```
 
@@ -262,8 +262,8 @@ row.Scan(&name)
 
 #### `Rows()`
 
+{/* src: finisher_api.go:350 */}
 ```go
-<!-- src: finisher_api.go:350 -->
 func (db *DB) Rows() (*sql.Rows, error)
 ```
 
@@ -272,8 +272,8 @@ the caller must close it.
 
 #### `Exec(sql string, args ...any)`
 
+{/* src: exec.go:18 */}
 ```go
-<!-- src: exec.go:18 -->
 func (db *DB) Exec(sql string, args ...any) *DB
 ```
 

@@ -8,8 +8,8 @@ Callbacks are `func(*DB)` steps in an ordered, name-addressable list, and
 everything the ORM does on a finisher is expressed through six default
 chains you can extend, replace, or remove.
 
+{/* src: callbacks.go:27 (doc comment) */}
 ```go
-<!-- src: callbacks.go:27 (doc comment) -->
 // Callback is one step in a CRUD processor.
 type Callback func(*DB)
 ```
@@ -53,8 +53,8 @@ detected them at parse time, so models without hooks pay nothing
 Registration is name-addressed with anchor-based insertion. To run a step
 immediately before the insert itself:
 
+{/* src: callbacks.go:87 (adapted to the public API) */}
 ```go
-<!-- src: callbacks.go:87 (adapted to the public API) -->
 err := db.Callback().Create().Before("fusion:create", "my:audit", func(tx *fusion.DB) {
 	// runs after hooks, before the INSERT is built and executed
 })
@@ -96,8 +96,8 @@ the error slot set (callbacks.go:132). A panic in a step is recovered only
 long enough to set `ErrCallbackPanic` on the error slot (if empty), run the
 finalizers, and re-throw the original value (callbacks.go:136-144):
 
+{/* src: callbacks.go:18 (doc comment) */}
 ```go
-<!-- src: callbacks.go:18 (doc comment) -->
 // ErrCallbackPanic records a callback panic on db.Error so the chain's
 // finalizers release the transaction before the panic is re-thrown.
 ```
@@ -107,8 +107,8 @@ finalizers, and re-throw the original value (callbacks.go:136-144):
 For larger extensions, the `Plugin` interface hooks into session lifecycle
 (fusion.go:43):
 
+{/* src: fusion.go:45 */}
 ```go
-<!-- src: fusion.go:45 -->
 type Plugin interface {
 	Name() string
 	Initialize(*DB) error
@@ -121,8 +121,8 @@ the plugin is stored under its name; a duplicate name is
 `Config.Plugins`, a `map[string]Plugin` whose entries are initialized during
 `Open` (fusion.go:91, fusion.go:229):
 
+{/* src: fusion.go:43 (doc comment) */}
 ```go
-<!-- src: fusion.go:43 (doc comment) -->
 db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{
 	Plugins: map[string]fusion.Plugin{
 		"tracer": &TracerPlugin{},

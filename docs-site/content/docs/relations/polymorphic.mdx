@@ -12,8 +12,8 @@ target table stores two columns derived from `<name>`:
 - `<name>_id` — the owner's primary key,
 - `<name>_type` — a string discriminator naming the owner type.
 
+{/* src: relation_test.go:372 */}
 ```go
-<!-- src: relation_test.go:372 -->
 type polyOwner struct {
 	ID    int64 `fusion:"pk,autoincrement"`
 	Name  string
@@ -32,8 +32,8 @@ The discriminator value is the `polymorphic:` tag value itself — here
 `"owner"`. If you omit the value, it defaults to the snake-cased owner model
 name (`schema/relation.go:77`):
 
+{/* src: schema/relation.go:74 */}
 ```go
-<!-- src: schema/relation.go:74 -->
 if value, ok := tag.Lookup("polymorphic"); ok {
 	rel.Polymorphic = true
 	rel.PolymorphicValue = value
@@ -73,8 +73,8 @@ The bound type value is the relation's discriminator, `"owner"`.
 
 The type filter is what keeps unrelated rows out. With this seed data:
 
+{/* src: relation_test.go:407 */}
 ```go
-<!-- src: relation_test.go:407 -->
 db.Create(&[]polyNote{
 	{ID: 1, OwnerID: 1, OwnerType: "owner", Body: "go note"},
 	{ID: 2, OwnerID: 1, OwnerType: "owner", Body: "sql note"},
@@ -85,8 +85,8 @@ db.Create(&[]polyNote{
 the preload loads exactly two notes for owner 1 — note 3 has the right
 `owner_id` but the wrong type (`relation_test.go:419`):
 
+{/* src: relation_test.go:416 */}
 ```go
-<!-- src: relation_test.go:416 -->
 var owner polyOwner
 if err := db.Model(&polyOwner{}).Preload("Notes").First(&owner, 1).Error; err != nil {
 	t.Fatal(err)
@@ -103,8 +103,8 @@ Filter args and apply functions compose as usual:
 `Append` on a polymorphic association sets both columns before saving the
 child (`association.go:156`):
 
+{/* src: association.go:156 */}
 ```go
-<!-- src: association.go:156 -->
 if a.rel.Polymorphic {
 	field = childTable.Column(a.db.NamingStrategy.ColumnName("", a.rel.PolymorphicValue+"_id"))
 	if field == nil {

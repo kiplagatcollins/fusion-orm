@@ -10,8 +10,8 @@ built-in implementations can be replaced wholesale.
 
 ## The interface
 
+{/* src: logger/logger.go:33-37 (doc comment) */}
 ```go
-<!-- src: logger/logger.go:33-37 (doc comment) -->
 // Interface is the logger surface used throughout fusion-orm.
 //
 // Trace is called once per executed statement: begin is the start time, fc
@@ -19,8 +19,8 @@ built-in implementations can be replaced wholesale.
 // unknown), and err is the statement error (nil on success).
 ```
 
+{/* src: logger/logger.go:38-49 */}
 ```go
-<!-- src: logger/logger.go:38-49 -->
 type Interface interface {
 	// LogMode returns a copy of the logger gated at level.
 	LogMode(level LogLevel) Interface
@@ -42,8 +42,8 @@ vars interpolated) plus the affected-row count (`-1` when unknown).
 
 ## Levels
 
+{/* src: logger/logger.go:22-31 */}
 ```go
-<!-- src: logger/logger.go:22-31 -->
 const (
 	// Silent disables all output, including SQL traces.
 	Silent LogLevel = iota + 1
@@ -63,8 +63,8 @@ every statement.
 
 The stdlib logger renders gorm-parity lines:
 
+{/* src: logger/logger.go:111-115 (doc comment) */}
 ```text
-<!-- src: logger/logger.go:111-115 (doc comment) -->
 [0.123ms] [rows:1] SELECT * FROM users WHERE id = 1
 SLOW SQL >= 200ms [0.300ms] [rows:1] SELECT ...
 ERROR record not found [1.000ms] [rows:-1] SELECT ...
@@ -73,8 +73,8 @@ ERROR record not found [1.000ms] [rows:-1] SELECT ...
 Slow-query detection is threshold-based; a nanosecond threshold makes
 everything slow, which the tests exploit:
 
+{/* src: logger/logger_test.go:98,100-107 */}
 ```go
-<!-- src: logger/logger_test.go:98,100-107 -->
 l := New(w, Config{LogLevel: Warn, SlowThreshold: time.Nanosecond})
 
 begin := time.Now().Add(-time.Hour)
@@ -94,8 +94,8 @@ miss).
 
 ## Config and presets
 
+{/* src: logger/logger.go:69-83 */}
 ```go
-<!-- src: logger/logger.go:69-83 -->
 type Config struct {
 	// SlowThreshold marks traces slower than this as warnings. Zero
 	// disables slow-SQL detection.
@@ -115,8 +115,8 @@ type Config struct {
 
 Two presets ship in the package:
 
+{/* src: logger/logger.go:90-98 */}
 ```go
-<!-- src: logger/logger.go:90-98 -->
 var (
 	// Discard drops everything.
 	Discard = New(log.New(io.Discard, "", log.LstdFlags), Config{LogLevel: Silent})
@@ -131,22 +131,22 @@ var (
 `Open` falls back to `logger.Default` when `Config.Logger` is nil. Build
 your own against any `Printf`-style sink:
 
+{/* src: logger/logger.go:100-101 */}
 ```go
-<!-- src: logger/logger.go:100-101 -->
 // New builds an Interface writing to writer under config.
 func New(writer Writer, config Config) Interface {
 ```
 
+{/* src: fusion_test.go:229 */}
 ```go
-<!-- src: fusion_test.go:229 -->
 db := openTestDB(t, &Config{Logger: logger.New(w, logger.Config{LogLevel: logger.Warn})})
 ```
 
 For structured logs, swap in the slog adapter — trace events become an
 attribute group with `duration`, `sql`, `rows`, and `error` keys:
 
+{/* src: logger/slog.go:16-19 (doc comment) */}
 ```go
-<!-- src: logger/slog.go:16-19 (doc comment) -->
 // NewSlogLogger returns an Interface that writes through the given slog
 // logger. Trace events are emitted as a "trace" attribute group with
 // duration/sql/rows/error keys.
@@ -163,8 +163,8 @@ about failures and slow statements.
 
 Two capabilities a logger may implement beyond `Interface`:
 
+{/* src: logger/logger.go:51-56 */}
 ```go
-<!-- src: logger/logger.go:51-56 -->
 // ParamsFilter is an optional interface a logger can implement to rewrite
 // the SQL/params pair before it reaches Trace. With ParameterizedQueries
 // enabled the bound variables are dropped so secrets never reach the log.
@@ -173,8 +173,8 @@ type ParamsFilter interface {
 }
 ```
 
+{/* src: logger/logger.go:62-66 */}
 ```go
-<!-- src: logger/logger.go:62-66 -->
 type Tracer interface {
 	// WouldTrace reports whether Trace would invoke fc and emit output for
 	// the given elapsed time and error.
@@ -184,8 +184,8 @@ type Tracer interface {
 
 The query path consults `WouldTrace` **before** building the `fc` closure:
 
+{/* src: exec.go:46-51 */}
 ```go
-<!-- src: exec.go:46-51 -->
 // Gated loggers skip the closure allocation entirely when no line can
 // result (Warn-level default with no error and a fast query). Loggers
 // that do not implement logger.Tracer are always called, as before.
@@ -201,8 +201,8 @@ through the dialector for display.
 
 ### ParameterizedQueries: logs placeholders, never values
 
+{/* src: logger/logger.go:182-187 */}
 ```go
-<!-- src: logger/logger.go:182-187 -->
 if l.config.ParameterizedQueries {
 	return sql, nil
 }
@@ -221,16 +221,16 @@ longer copy-paste runnable — flip it off temporarily when debugging.
 regated to `Info` — every statement on that chain traces, while the root
 stays quiet:
 
+{/* src: fusion.go:308-310 */}
 ```go
-<!-- src: fusion.go:308-310 -->
 func (db *DB) Debug() *DB {
 	tx := db.getInstance()
 	return tx.Session(&Session{Logger: db.Logger.LogMode(logger.Info)})
 }
 ```
 
+{/* src: fusion_test.go:231-246 */}
 ```go
-<!-- src: fusion_test.go:231-246 -->
 // Root logger is Warn: a successful trace must not be printed.
 if tx := db.Exec("SELECT 1"); tx.Error != nil {
 	t.Fatalf("root Exec: %v", tx.Error)

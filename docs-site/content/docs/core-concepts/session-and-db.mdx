@@ -7,8 +7,8 @@ description: The *DB handle — root, derivatives, the finisher contract, and th
 instance returned by `Open`, or a derivative produced by chaining, `Session`,
 `WithContext`, `Debug`, or `Begin`.
 
+{/* src: fusion.go:144 (doc comment) */}
 ```go
-<!-- src: fusion.go:144 (doc comment) -->
 // DB is a session handle: the root instance returned by Open, or a
 // derivative produced by chaining, Session, WithContext, Debug, or
 // Begin. A *DB is safe for concurrent use; every chainable method returns
@@ -17,8 +17,8 @@ instance returned by `Open`, or a derivative produced by chaining, `Session`,
 
 ## The struct
 
+{/* src: fusion.go:148 */}
 ```go
-<!-- src: fusion.go:148 -->
 type DB struct {
 	*Config
 	// Error is the single error slot for the chain (see AddError).
@@ -56,8 +56,8 @@ chainable call starts a fresh `Statement`. Every subsequent chainable call on
 that derivative clones the statement first. This is why you can keep using
 the root forever — each finisher call gets its own isolated chain:
 
+{/* src: fusion_test.go:101 */}
 ```go
-<!-- src: fusion_test.go:101 -->
 tx1 := db.Exec("SELECT 1")
 tx2 := db.Exec("SELECT 2")
 
@@ -73,8 +73,8 @@ concurrent use — goroutines chain off it independently. Each chain owns its
 own `Statement`, error slot, and `RowsAffected`; only the read-only parts
 (config, dialect, caches, pool) are shared:
 
+{/* src: composed — fusion.go:144 (doc comment), fusion.go:300, finisher_api.go:95 */}
 ```go
-<!-- src: composed — fusion.go:144 (doc comment), fusion.go:300, finisher_api.go:95 -->
 db, err := fusion.Open(sqlite.Open("app.db"))
 if err != nil {
 	panic(err)
@@ -104,8 +104,8 @@ returned `*DB`.
 - **`RowsAffected`** — set by finishers that execute DML (`Count` fills an
   `*int64` you pass in, not the slot).
 
+{/* src: fusion_test.go:71 */}
 ```go
-<!-- src: fusion_test.go:71 -->
 tx := db.Exec("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)")
 if tx.Error != nil {
 	t.Fatalf("CREATE: %v", tx.Error)
@@ -130,8 +130,8 @@ if db.Error != nil || db.RowsAffected != 0 {
 When a step fails mid-chain, the error is recorded and the chain continues;
 the finisher returns it. `AddError` uses wrap-chain semantics:
 
+{/* src: errors.go:83 (doc comment) */}
 ```go
-<!-- src: errors.go:83 (doc comment) -->
 // AddError records err on db's single error slot using wrap-chain
 // semantics: the first error is kept as the wrap head so errors.Is
 // continues to match it, and subsequent errors are appended with "; %w"
@@ -142,8 +142,8 @@ the finisher returns it. `AddError` uses wrap-chain semantics:
 // ErrorTranslator, err is translated before being recorded.
 ```
 
+{/* src: errors.go:90 */}
 ```go
-<!-- src: errors.go:90 -->
 func (db *DB) AddError(err error) error
 ```
 

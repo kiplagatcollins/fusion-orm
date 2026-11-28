@@ -9,8 +9,8 @@ concrete SQL column type per dialect (`migrator/migrator.go:111-147`).
 
 ## Data types
 
+{/* src: schema/field.go:16 */}
 ```go
-<!-- src: schema/field.go:16 -->
 const (
 	DataTypeBool      DataType = "bool"
 	DataTypeInt       DataType = "int"
@@ -86,8 +86,8 @@ data type and a `TIMESTAMP` SQL type when the tag does not set one
 Two spellings enable the built-in JSON serializer —
 `serializer:json` and the bare `json` key (`schema/field.go:208-211`):
 
+{/* src: schema/field.go:208 */}
 ```go
-<!-- src: schema/field.go:208 -->
 var ser Serializer
 if tag.Has("json") || tag.Get("serializer") == "json" {
 	ser = JSONSerializer{}
@@ -99,8 +99,8 @@ data type to `json` (`schema/field.go:247-249`) — so maps, non-byte
 slices, structs, and even `string`/`[]byte` fields tagged `json` store a
 JSON document (`JSONB` on PostgreSQL, `TEXT` on SQLite).
 
+{/* src: schema/field_test.go:80 */}
 ```go
-<!-- src: schema/field_test.go:80 -->
 type metaModel struct {
 	ID        int64  `fusion:"pk,autoincrement"`
 	Email     string `fusion:"user_email,notnull,index"`
@@ -124,8 +124,8 @@ The parsed metadata confirms the round trip for this model
 Anything satisfying the `schema.Serializer` interface can customize how a
 field becomes a SQL value:
 
+{/* src: schema/serializer.go:9 (doc comment) */}
 ```go
-<!-- src: schema/serializer.go:9 (doc comment) -->
 // Serializer customizes how a field is stored as a JSON/SQL value.
 type Serializer interface {
 	Serialize(reflect.Value) ([]byte, error)
@@ -133,8 +133,8 @@ type Serializer interface {
 }
 ```
 
+{/* src: schema/serializer.go:15 */}
 ```go
-<!-- src: schema/serializer.go:15 -->
 // JSONSerializer marshals a field through encoding/json.
 type JSONSerializer struct{}
 ```
@@ -150,8 +150,8 @@ after parse.
 
 A settings column stored as JSON, written and read back:
 
+{/* src: schema/field_test.go:80 (derived) */}
 ```go
-<!-- src: schema/field_test.go:80 (derived) -->
 type Account struct {
 	ID       int64          `fusion:"pk,autoincrement"`
 	Name     string         `fusion:"notnull"`

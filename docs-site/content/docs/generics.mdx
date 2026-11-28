@@ -10,8 +10,8 @@ API — never a second engine.
 
 ## Your first query
 
+{/* src: example_test.go:124 */}
 ```go
-<!-- src: example_test.go:124 -->
 users := fusion.G[exampleUser](e.session)
 exampleMust(users.Create(&exampleUser{Name: "Ada"}))
 found, err := users.Where("name = ?", "Ada").Find()
@@ -29,8 +29,8 @@ The facade's surface is expressed as three interfaces, so code that accepts
 a generic handle can name exactly what it needs (generics.go:11,
 generics.go:33, generics.go:55):
 
+{/* src: generics.go:55 */}
 ```go
-<!-- src: generics.go:55 -->
 // Interface is the complete checked generics surface.
 type Interface[T any] interface {
 	ChainInterface[T]
@@ -41,8 +41,8 @@ type Interface[T any] interface {
 The package asserts the concrete type satisfies it at compile time
 (generics.go:67):
 
+{/* src: generics.go:67 */}
 ```go
-<!-- src: generics.go:67 -->
 var _ Interface[struct{}] = (*Generic[struct{}])(nil)
 ```
 
@@ -105,8 +105,8 @@ does not implement them as chainables either.
 copied into the value you supplied and returned (generics.go:155,
 generics_test.go:47):
 
+{/* src: generics_test.go:47 (adapted to the public API) */}
 ```go
-<!-- src: generics_test.go:47 (adapted to the public API) -->
 withResult := fusion.G[genUser](db).WithResult(genUser{})
 got, err := withResult.First(u.ID)
 ```
@@ -117,8 +117,8 @@ The facade adds zero behavior. A generic chain and its reflection-API
 equivalent render byte-identical SQL, and the package tests assert this with
 golden comparisons (generics_test.go:71):
 
+{/* src: generics_test.go:71 */}
 ```go
-<!-- src: generics_test.go:71 -->
 func TestGenericsSQLParity(t *testing.T) {
 	db := setupGenerics(t)
 	reflection := db.ToSQL(func(tx *DB) *DB {

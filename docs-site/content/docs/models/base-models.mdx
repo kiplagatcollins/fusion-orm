@@ -8,8 +8,8 @@ fusion-orm ships two base models with gorm parity
 primary key, automatic `CreatedAt`/`UpdatedAt`, and a soft-delete
 `DeletedAt`:
 
+{/* src: model_base.go:12 (doc comment) */}
 ```go
-<!-- src: model_base.go:12 (doc comment) -->
 // Model is the numeric base model, mirroring gorm.Model: an autoincrement
 // primary key backfilled after insert, automatic CreatedAt/UpdatedAt, and a
 // nullable DeletedAt that enables soft delete.
@@ -21,8 +21,8 @@ type Model struct {
 }
 ```
 
+{/* src: model_base.go:22 (doc comment) */}
 ```go
-<!-- src: model_base.go:22 (doc comment) -->
 // UUIDModel replaces Model's numeric ID with a UUIDv7 primary key generated
 // by the ORM at create time whenever the field is zero. Pre-set IDs are
 // respected.
@@ -58,8 +58,8 @@ The generator is attached at parse time: any primary key that is
 (`schema/field.go:268-281`). UUIDv7 is time-ordered, so it indexes well in
 B-trees and sorts chronologically.
 
+{/* src: model_test.go:44 */}
 ```go
-<!-- src: model_test.go:44 -->
 post := postWithUUID{Title: "hello"}
 if err := db.WithContext(ctx).Create(&post).Error; err != nil {
 	t.Fatalf("create: %v", err)
@@ -77,8 +77,8 @@ value (`model_test.go:63-74`).
 
 ## Embedding
 
+{/* src: model_test.go:98 */}
 ```go
-<!-- src: model_test.go:98 -->
 type userWithUUIDModel struct {
 	UUIDModel
 	Email string
@@ -131,8 +131,8 @@ The SQLite shape is pinned by `model_test.go:112-141`: `AutoMigrate` on
 
 `Delete` writes `deleted_at`; queries filter it out until you opt back in:
 
+{/* src: model_test.go:189 */}
 ```go
-<!-- src: model_test.go:189 -->
 if err := db.WithContext(ctx).Delete(&user).Error; err != nil {
 	t.Fatal(err)
 }

@@ -11,13 +11,13 @@ and differs only in the clauses they add before executing.
 `Find` scans every matching row into `dest`. When nothing matches, `dest`
 is left as an empty slice and `Error` stays nil:
 
+{/* src: finisher_api.go:81 */}
 ```go
-<!-- src: finisher_api.go:81 -->
 func (db *DB) Find(dest any, conds ...any) *DB
 ```
 
+{/* src: crud_test.go:140 */}
 ```go
-<!-- src: crud_test.go:140 -->
 var empty []crudUser
 if err := db.Find(&empty, "name = ?", "nobody").Error; err != nil || len(empty) != 0 {
 	// never reached: a miss is an empty slice, not an error
@@ -38,8 +38,8 @@ All three limit the result to one row and return
 - **`Last`** — orders by the primary key descending, then `LIMIT 1`.
 - **`Take`** — adds `LIMIT 1` with no implicit ordering.
 
+{/* src: finisher_api.go:93 */}
 ```go
-<!-- src: finisher_api.go:93 -->
 // First scans the first row ordered by primary key; a miss returns
 // ErrRecordNotFound.
 ```
@@ -50,8 +50,8 @@ ASC LIMIT 1` for two — so results stay deterministic when the first key
 column ties (see
 [composite primary keys](/docs/models/composite-primary-keys)).
 
+{/* src: crud_test.go:118 */}
 ```go
-<!-- src: crud_test.go:118 -->
 var first, last crudUser
 _ = db.First(&first)               // ORDER BY id ASC LIMIT 1
 _ = db.Last(&last)                 // ORDER BY id DESC LIMIT 1
@@ -70,8 +70,8 @@ matches. `Find` returns an empty slice and a nil error instead.
 Every query finisher takes trailing conditions. They are applied to the
 chain before the query builds:
 
+{/* src: finisher_api.go:142 */}
 ```go
-<!-- src: finisher_api.go:142 -->
 // applyConds appends finisher conditions to the instance in place — the
 // finisher already materialized its own copy, so Where's clone would be
 // pure churn.
@@ -96,13 +96,13 @@ once per batch with a session whose statement is bound to the fresh batch.
 Rows are never skipped or repeated: each page resumes with
 `WHERE id > <last id>` instead of a growing offset.
 
+{/* src: finisher_api.go:378 */}
 ```go
-<!-- src: finisher_api.go:378 -->
 func (db *DB) FindInBatches(dest any, batchSize int, fc func(tx *DB, batch int) error) *DB
 ```
 
+{/* src: crud_test.go:251 */}
 ```go
-<!-- src: crud_test.go:251 -->
 var seen []string
 result := db.FindInBatches(&[]crudUser{}, 2, func(tx *DB, batch int) error {
 	var rows []crudUser
@@ -134,8 +134,8 @@ An error returned from `fc` stops the pagination and lands on the result's
 `FirstOrInit` finds the first matching row or **initializes** `dest` from
 the conditions — it never writes to the database:
 
+{/* src: finisher_api.go:473 (doc comment) */}
 ```go
-<!-- src: finisher_api.go:473 (doc comment) -->
 // FirstOrInit finds the first matching row or initializes dest from the
 // conditions and Attrs/Assign values without writing to the database.
 ```
@@ -143,8 +143,8 @@ the conditions — it never writes to the database:
 `FirstOrCreate` builds on it: after initialization, if `dest`'s primary key
 is still zero, the struct is inserted.
 
+{/* src: crud_test.go:273 */}
 ```go
-<!-- src: crud_test.go:273 -->
 var init crudUser
 res := db.FirstOrInit(&init, map[string]any{"name": "eve"}, map[string]any{"age": 29})
 // init.Name == "eve", init.Age == 29; the table is untouched
@@ -163,8 +163,8 @@ The chainables `Attrs` and `Assign` feed the not-found branch:
 - **`Assign`** — values applied by `FirstOrInit`/`FirstOrCreate` — again
   only when no row is found in this implementation.
 
+{/* src: chainable_api.go:292 */}
 ```go
-<!-- src: chainable_api.go:292 -->
 // Attrs supplies defaults used by FirstOrInit when no row is found.
 // Assign supplies values applied by FirstOrInit and FirstOrCreate.
 ```

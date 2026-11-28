@@ -9,8 +9,8 @@ model slices: a counter, a column, a scalar, a map, or a raw
 
 ## Count
 
+{/* src: finisher_api.go:300 */}
 ```go
-<!-- src: finisher_api.go:300 -->
 // Count stores the number of matching rows in count.
 // countColumns is shared by every Count call: Select.Build only reads it,
 // and Statement/clone never append into Columns.
@@ -18,8 +18,8 @@ model slices: a counter, a column, a scalar, a map, or a raw
 
 `Count(count *int64)` replaces the select list with `COUNT(*)`:
 
+{/* src: crud_test.go:212 */}
 ```go
-<!-- src: crud_test.go:212 -->
 var count int64
 if err := db.Model(&crudUser{}).Count(&count).Error; err != nil || count != 3 {
 	panic(err)
@@ -39,8 +39,8 @@ column that is not in the aggregate's GROUP BY. Whatever the caller or a
 scope added is removed; GROUP BY and HAVING you attached through
 `Clauses()` are left intact (GORM #7516).
 
+{/* src: audit_fixes_test.go:246 */}
 ```go
-<!-- src: audit_fixes_test.go:246 -->
 // TestAuditCountStripsOrderBy: ORDER BY must not survive into COUNT(*) —
 // PostgreSQL rejects it (column must appear in GROUP BY). GORM #7516 class.
 ```
@@ -50,8 +50,8 @@ scope added is removed; GROUP BY and HAVING you attached through
 `Pluck(column, dest)` selects one column. The destination may be a slice
 (the usual case) or a scalar (a single value):
 
+{/* src: crud_test.go:216 */}
 ```go
-<!-- src: crud_test.go:216 -->
 var names []string
 if err := db.Model(&crudUser{}).Order("id").Pluck("name", &names).Error; err != nil {
 	panic(err)
@@ -59,8 +59,8 @@ if err := db.Model(&crudUser{}).Order("id").Pluck("name", &names).Error; err != 
 // names == [alice bob carol]
 ```
 
+{/* src: audit_fixes_test.go:286 */}
 ```go
-<!-- src: audit_fixes_test.go:286 -->
 var name string
 if err := db.Model(&auditSaveUser{}).Where("id = ?", 1).
 	Pluck("name", &name).Error; err != nil {
@@ -68,8 +68,8 @@ if err := db.Model(&auditSaveUser{}).Where("id = ?", 1).
 }
 ```
 
+{/* src: finisher_api.go:317 */}
 ```go
-<!-- src: finisher_api.go:317 -->
 // Pluck scans one column into dest (a slice or scalar).
 ```
 
@@ -80,8 +80,8 @@ model-slice assumptions:
 
 **A scalar** — the aggregate pattern:
 
+{/* src: scan_test.go:65 */}
 ```go
-<!-- src: scan_test.go:65 -->
 var total int64
 if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
 	panic(err)
@@ -90,8 +90,8 @@ if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; 
 
 **A struct slice** — same as `Find` into a slice:
 
+{/* src: crud_test.go:245 */}
 ```go
-<!-- src: crud_test.go:245 -->
 var scanned []crudUser
 if err := db.Model(&crudUser{}).Scan(&scanned).Error; err != nil {
 	panic(err)
@@ -102,8 +102,8 @@ if err := db.Model(&crudUser{}).Scan(&scanned).Error; err != nil {
 selected column becomes the key, the second the value; later rows
 overwrite earlier ones:
 
+{/* src: crud_test.go:224 */}
 ```go
-<!-- src: crud_test.go:224 -->
 var mapped map[string]any
 if err := db.Model(&crudUser{}).Select("name, age").Find(&mapped).Error; err != nil {
 	panic(err)
@@ -123,8 +123,8 @@ for the shape.
 When you want `database/sql` primitives, `Row()` returns the first row and
 `Rows()` the result set; you close it:
 
+{/* src: crud_test.go:367 */}
 ```go
-<!-- src: crud_test.go:367 -->
 row := db.Model(&crudUser{}).Where("name = ?", "alice").Select("age").Row()
 var age int
 if err := row.Scan(&age); err != nil {
@@ -132,8 +132,8 @@ if err := row.Scan(&age); err != nil {
 }
 ```
 
+{/* src: crud_test.go:232 */}
 ```go
-<!-- src: crud_test.go:232 -->
 rows, err := db.Model(&crudUser{}).Order("id").Rows()
 if err != nil {
 	panic(err)

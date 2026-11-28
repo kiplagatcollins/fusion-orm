@@ -10,8 +10,8 @@ Every chainable method — `Model`, `Where`, `Order`, `Preload`, `Session`,
 never mutated. This is what makes a root `*DB` safe for concurrent use:
 goroutines chain off the same root without stepping on each other.
 
+{/* src: fusion.go:144 (doc comment) */}
 ```go
-<!-- src: fusion.go:144 (doc comment) -->
 // DB is a session handle: the root instance returned by Open, or a
 // derivative produced by chaining, Session, WithContext, Debug, or Begin.
 // A *DB is safe for concurrent use; every chainable method returns a
@@ -40,8 +40,8 @@ There are no panics for user errors. A finisher records the first error in
 the chain's single error slot and keeps the wrap head, so `errors.Is`
 continues to match the original sentinel.
 
+{/* src: errors.go:83 (doc comment) */}
 ```go
-<!-- src: errors.go:83 (doc comment) -->
 // AddError records err on db's single error slot using wrap-chain
 // semantics: the first error is kept as the wrap head so errors.Is
 // continues to match it, and subsequent errors are appended with "; %w"
@@ -63,8 +63,8 @@ Two escape hatches keep the chain honest:
   escaped for display.
 - **`DryRun`** — capture SQL and vars on `Statement` without executing.
 
+{/* src: fusion_test.go:115 */}
 ```go
-<!-- src: fusion_test.go:115 -->
 tx := db.Session(&Session{DryRun: true}).Exec("SELECT * FROM users WHERE id = ?", 7)
 // tx.Statement.SQL  == "SELECT * FROM users WHERE id = ?"
 // tx.Statement.Vars == []any{7}

@@ -5,8 +5,8 @@ description: Ordering, pagination, and row locking with golden SQL output.
 
 ## The chainables
 
+{/* src: chainable_api.go:232 */}
 ```go
-<!-- src: chainable_api.go:232 -->
 // Order appends an ORDER BY expression (e.g. "name DESC").
 func (db *DB) Order(value string) *DB {
 	tx := db.getInstance()
@@ -17,20 +17,20 @@ func (db *DB) Order(value string) *DB {
 }
 ```
 
+{/* src: chainable_api.go:241 */}
 ```go
-<!-- src: chainable_api.go:241 -->
 // Limit caps the number of rows.
 func (db *DB) Limit(n int) *DB
 ```
 
+{/* src: chainable_api.go:248 */}
 ```go
-<!-- src: chainable_api.go:248 -->
 // Offset skips rows.
 func (db *DB) Offset(n int) *DB
 ```
 
+{/* src: chainable_api.go:255 */}
 ```go
-<!-- src: chainable_api.go:255 -->
 // Locking adds FOR UPDATE when enabled.
 func (db *DB) Locking(enabled bool) *DB
 ```
@@ -43,8 +43,8 @@ by name, then id.
 
 The canonical example from the test suite chains all three:
 
+{/* src: crud_test.go:299 */}
 ```go
-<!-- src: crud_test.go:299 -->
 fn := func(tx *DB) *DB {
 	return tx.Model(&crudUser{}).Where("age > ?", 18).Order("id DESC").Limit(5).Find(&[]crudUser{})
 }
@@ -76,8 +76,8 @@ Both `LIMIT` and `OFFSET` bind as variables in the built statement — the
 rendered SQL is `LIMIT ?` / `OFFSET ?` on SQLite and `LIMIT $1` /
 `OFFSET $2` on PostgreSQL:
 
+{/* src: clause/query.go:129 */}
 ```go
-<!-- src: clause/query.go:129 -->
 func (l Limit) Build(b Builder) {
 	if l.N < 0 {
 		return
@@ -119,16 +119,16 @@ composite primary keys. See the finisher reference for details.
 must appear in `GROUP BY`), so `Count` drops the order clause before
 building — whatever you or a scope put there:
 
+{/* src: finisher_api.go:309 */}
 ```go
-<!-- src: finisher_api.go:309 -->
 // ORDER BY is invalid next to COUNT(*) on PostgreSQL (the ordering
 // column must appear in GROUP BY); drop whatever the caller or a scope
 // provided. GROUP BY/HAVING are left intact. GORM #7516.
 tx.Statement.RemoveClause("order")
 ```
 
+{/* src: audit_fixes_test.go:246 */}
 ```go
-<!-- src: audit_fixes_test.go:246 -->
 func TestAuditCountStripsOrderBy(t *testing.T) {
 	db := openTestDB(t)
 	var n int64
@@ -146,32 +146,32 @@ func TestAuditCountStripsOrderBy(t *testing.T) {
 The chainables are thin wrappers over pure clause builders, which you can
 also register directly via `Clauses`:
 
+{/* src: clause/query.go:98 */}
 ```go
-<!-- src: clause/query.go:98 -->
 // OrderBy renders ORDER BY columns (each may carry " DESC" / " ASC").
 type OrderBy struct {
 	Columns []string
 }
 ```
 
+{/* src: clause/query.go:120 */}
 ```go
-<!-- src: clause/query.go:120 -->
 // Limit renders LIMIT n.
 type Limit struct {
 	N int
 }
 ```
 
+{/* src: clause/query.go:137 */}
 ```go
-<!-- src: clause/query.go:137 -->
 // Offset renders OFFSET n.
 type Offset struct {
 	N int
 }
 ```
 
+{/* src: clause/query.go:154 */}
 ```go
-<!-- src: clause/query.go:154 -->
 // Locking renders FOR UPDATE when enabled.
 type Locking struct {
 	Enabled bool

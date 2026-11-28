@@ -10,8 +10,8 @@ import `fusion`.
 
 ## How errors accumulate: AddError
 
+{/* src: errors.go:83 (doc comment) */}
 ```go
-<!-- src: errors.go:83 (doc comment) -->
 // AddError records err on db's single error slot using wrap-chain
 // semantics: the first error is kept as the wrap head so errors.Is continues
 // to match it, and subsequent errors are appended with "; %w" so every cause
@@ -47,8 +47,8 @@ finisher never panics for user errors — check `res.Error` with
 
 ## UnsupportedFeatureError
 
+{/* src: errors.go:64-81 */}
 ```go
-<!-- src: errors.go:64-81 -->
 type UnsupportedFeatureError struct {
 	Feature string
 }

@@ -7,6 +7,12 @@ export function baseOptions(): BaseLayoutProps {
       // JSX supported
       title: appName,
     },
+    links: [
+      {
+        text: 'Reference',
+        url: 'https://pkg.go.dev/github.com/kiplagatcollins/fusion-orm',
+      },
+    ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };
 }

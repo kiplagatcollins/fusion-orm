@@ -25,8 +25,8 @@ Every page in this section uses the same model family: a user with a
 has-one profile, has-many posts (each with has-many comments), a belongs-to
 team, and a many-to-many tag list.
 
+{/* src: relation_test.go:16 */}
 ```go
-<!-- src: relation_test.go:16 -->
 type relUser struct {
 	ID      int64 `fusion:"pk,autoincrement"`
 	Name    string

@@ -7,8 +7,8 @@ description: Open a session with fusion.Open, a Dialector, and optional Config o
 `Dialector` — `sqlite.Open(dsn)` or `postgres.Open(dsn)` — plus zero or more
 `Option` values, and returns a root `*DB`.
 
+{/* src: dialect/sqlite/sqlite.go:27 (doc comment) */}
 ```go
-<!-- src: dialect/sqlite/sqlite.go:27 (doc comment) -->
 // Open returns a Dialector that will open dsn (a file path, ":memory:", or a
 // modernc DSN such as "file:test.db?_pragma=busy_timeout(5000)").
 func Open(dsn string) dialect.Dialector
@@ -17,8 +17,8 @@ func Open(dsn string) dialect.Dialector
 The PostgreSQL dialector has the same shape; its DSN is a URL such as
 `postgres://user:pass@localhost/db` or a keyword/value string.
 
+{/* src: dialect/postgres/postgres.go:26 (doc comment) */}
 ```go
-<!-- src: dialect/postgres/postgres.go:26 (doc comment) -->
 // Open returns a Dialector that will open dsn (a URL such as
 // "postgres://user:pass@localhost/db" or a keyword/value string).
 func Open(dsn string) dialect.Dialector
@@ -26,8 +26,8 @@ func Open(dsn string) dialect.Dialector
 
 ## What Open does, in order
 
+{/* src: fusion.go:164 (doc comment) */}
 ```go
-<!-- src: fusion.go:164 (doc comment) -->
 // Open initializes a session over d. Options apply before defaults: any nil
 // Config field falls back to its default (Warn-level logger, time.Now,
 // empty plugin map), then the dialector opens its pool and Open pings it
@@ -61,16 +61,16 @@ silently later (fusion.go:222-227).
 `Option` is a one-method interface, and `*Config` implements it — so a full
 config can be passed directly to `Open`:
 
+{/* src: fusion.go:104 (doc comment) */}
 ```go
-<!-- src: fusion.go:104 (doc comment) -->
 // Option configures Open. *Config implements Option, so a full config can be
 // passed directly:
 //
 //	db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{Logger: l})
 ```
 
+{/* src: fusion.go:108 */}
 ```go
-<!-- src: fusion.go:108 -->
 type Option interface {
 	Apply(*Config)
 }
@@ -81,8 +81,8 @@ copy-on-write rule that governs session derivatives later.
 
 ## A full Open example
 
+{/* src: README.md:130 */}
 ```go
-<!-- src: README.md:130 -->
 db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{
 	TranslateError:        true,
 	PrepareStmt:           true,
@@ -122,14 +122,14 @@ Fields relevant at open time (the full reference lives in
 Need raw `database/sql` access — connection limits, a native ping, driver
 statistics? The session keeps the pool reachable:
 
+{/* src: fusion.go:351 (doc comment) */}
 ```go
-<!-- src: fusion.go:351 (doc comment) -->
 // DB returns the underlying *sql.DB. On a transaction instance it returns
 // the root pool the transaction was begun from.
 ```
 
+{/* src: fusion.go:353 */}
 ```go
-<!-- src: fusion.go:353 -->
 func (db *DB) DB() (*sql.DB, error)
 ```
 

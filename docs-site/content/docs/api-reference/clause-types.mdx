@@ -12,8 +12,8 @@ dialect.
 
 #### `clause.Interface`
 
+{/* src: clause/clause.go:13 */}
 ```go
-<!-- src: clause/clause.go:13 -->
 type Interface interface {
 	Name() string
 	Build(Builder)
@@ -25,8 +25,8 @@ the canonical order; `Build` appends SQL.
 
 #### `clause.Builder`
 
+{/* src: clause/clause.go:19 */}
 ```go
-<!-- src: clause/clause.go:19 -->
 type Builder interface {
 	WriteString(string)
 	AppendByte(byte)
@@ -42,14 +42,14 @@ placeholder (`?` or `$1`).
 
 #### `clause.Expression`
 
+{/* src: clause/clause.go:28 */}
+{/* src: clause/clause.go:34 */}
 ```go
-<!-- src: clause/clause.go:28 -->
 type Expression struct {
 	SQL  string
 	Vars []any
 }
 
-<!-- src: clause/clause.go:34 -->
 func Expr(sql string, vars ...any) Expression
 ```
 
@@ -60,8 +60,8 @@ the available vars renders nothing.
 
 #### `clause.Condition`
 
+{/* src: clause/clause.go:62 */}
 ```go
-<!-- src: clause/clause.go:62 -->
 type Condition struct {
 	Join string // "AND" (default) or "OR"
 	// Conds renders a parenthesized nested group — used to keep OR groups
@@ -74,8 +74,8 @@ type Condition struct {
 
 One joined group of a WHERE clause. Helpers mark the next group:
 
+{/* src: clause/query.go:93 */}
 ```go
-<!-- src: clause/query.go:93 -->
 func Or(exprs ...Expression) Condition { return Condition{Join: "OR", Exprs: exprs} }
 func And(exprs ...Expression) Condition { return Condition{Join: "AND", Exprs: exprs} }
 ```

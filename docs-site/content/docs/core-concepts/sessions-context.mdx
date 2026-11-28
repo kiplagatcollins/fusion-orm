@@ -9,8 +9,8 @@ copied `Config`.
 
 ## The Session struct
 
+{/* src: fusion.go:248 (doc comment) */}
 ```go
-<!-- src: fusion.go:248 (doc comment) -->
 // Session returns a derivative configured per config. Flags on config are
 // one-way overrides onto a copied Config; the receiver's Config is never
 // mutated. With NewDB false (default) the derivative inherits the current
@@ -41,13 +41,13 @@ never unset flags set on the root config.
 I/O call made through the statement's context honors cancellation and
 deadlines.
 
+{/* src: fusion.go:299 (doc comment) */}
 ```go
-<!-- src: fusion.go:299 (doc comment) -->
 // WithContext returns a derivative that runs every statement under ctx.
 ```
 
+{/* src: composed — fusion.go:300, chainable_api.go:144, finisher_api.go:81 */}
 ```go
-<!-- src: composed — fusion.go:300, chainable_api.go:144, finisher_api.go:81 -->
 ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 defer cancel()
 
@@ -62,13 +62,13 @@ A nil context becomes `context.TODO()` — never a panic.
 `Debug` returns a derivative whose logger is the session's logger switched to
 Info level, so every SQL trace shows up.
 
+{/* src: fusion.go:307 (doc comment) */}
 ```go
-<!-- src: fusion.go:307 (doc comment) -->
 // Debug returns a derivative that logs every SQL trace at Info level.
 ```
 
+{/* src: composed — fusion.go:308, logger/logger.go:40 */}
 ```go
-<!-- src: composed — fusion.go:308, logger/logger.go:40 -->
 db.Debug().Model(&User{}).Where("name = ?", "Ada").Find(&users)
 ```
 
@@ -79,8 +79,8 @@ normal level.
 
 Capture SQL for logging or tests without a round-trip:
 
+{/* src: composed — fusion.go:253, statement.go:23 (SQL/Vars) */}
 ```go
-<!-- src: composed — fusion.go:253, statement.go:23 (SQL/Vars) -->
 tx := db.Session(&fusion.Session{DryRun: true}).
 	Model(&User{}).
 	Where("name = ?", "Ada")
@@ -89,8 +89,8 @@ tx := db.Session(&fusion.Session{DryRun: true}).
 
 Allow a one-off global update while the root stays guarded:
 
+{/* src: composed — fusion.go:253, finisher_api.go:202 */}
 ```go
-<!-- src: composed — fusion.go:253, finisher_api.go:202 -->
 err := db.Session(&fusion.Session{AllowGlobalUpdate: true}).
 	Model(&User{}).
 	Update("active", false).Error
@@ -98,8 +98,8 @@ err := db.Session(&fusion.Session{AllowGlobalUpdate: true}).
 
 Get a fresh statement that ignores inherited clauses:
 
+{/* src: composed — fusion.go:253, fusion.go:123 (doc comment) */}
 ```go
-<!-- src: composed — fusion.go:253, fusion.go:123 (doc comment) -->
 fresh := db.Session(&fusion.Session{NewDB: true})
 ```
 

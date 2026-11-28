@@ -8,14 +8,14 @@ description: Find, Append, Replace, Delete, Clear, and Count on a single relatio
 `db.Model(&user).Association("Field")` returns an `*Association` bound to
 one relation of one record (`association.go:24`):
 
+{/* src: association.go:12 (doc comment) */}
 ```go
-<!-- src: association.go:12 (doc comment) -->
 // Association operates on one relation of a single model. It mirrors gorm's
 // db.Association(column) surface with error-returning finishers.
 ```
 
+{/* src: relation_test.go:237 */}
 ```go
-<!-- src: relation_test.go:237 -->
 assoc := db.Model(&carol).Association("Profile")
 if err := assoc.Append(&relProfile{Bio: "carol bio"}); err != nil {
 	t.Fatalf("Append profile: %v", err)
@@ -48,8 +48,8 @@ assigns into `dest` (`association.go:57`). It accepts the natural shapes:
 Because it flows through `loadRelation`, an `Unscoped()` chain also applies
 to it, and polymorphic/m2m filters behave exactly like preloads.
 
+{/* src: relation_test.go:290 */}
 ```go
-<!-- src: relation_test.go:290 -->
 var team relTeam
 if err := db.Model(&carol).Association("Team").Find(&team); err != nil || team.Name != "ops" {
 	t.Errorf("belongs-to Find = %+v, %v", team, err)
@@ -78,8 +78,8 @@ For has-one/has-many, a child that already carries a primary key is
 `association.go:216`). With `FullSaveAssociations` set, it is saved with
 `Save` instead (`association.go:213`).
 
+{/* src: relation_test.go:252 */}
 ```go
-<!-- src: relation_test.go:252 -->
 posts := db.Model(&carol).Association("Posts")
 if err := posts.Append(&relPost{Title: "p4"}, &relPost{Title: "p5"}); err != nil {
 	t.Fatalf("Append posts: %v", err)
@@ -92,8 +92,8 @@ if err := posts.Append(&relPost{Title: "p4"}, &relPost{Title: "p5"}); err != nil
 `Replace` clears the relation, then appends the given values
 (`association.go:274`):
 
+{/* src: relation_test.go:259 */}
 ```go
-<!-- src: relation_test.go:259 -->
 if err := db.Model(&carol).Association("Posts").Replace(&relPost{Title: "only"}); err != nil {
 	t.Fatalf("Replace posts: %v", err)
 }
@@ -115,8 +115,8 @@ mechanics (`association.go:286`):
   struct only; no database write is issued.
 - With no arguments it delegates to `Clear`.
 
+{/* src: relation_test.go:276 */}
 ```go
-<!-- src: relation_test.go:276 -->
 if err := db.Model(&carol).Association("Tags").Delete(&tag); err != nil {
 	t.Fatalf("Delete tag: %v", err)
 }
@@ -135,8 +135,8 @@ if err := db.Model(&carol).Association("Tags").Delete(&tag); err != nil {
 - **belongs-to** — zeroes the foreign-key field on the in-memory struct
   (`association.go:366`).
 
+{/* src: relation_test.go:283 */}
 ```go
-<!-- src: relation_test.go:283 -->
 if err := db.Model(&carol).Association("Profile").Clear(); err != nil {
 	t.Fatalf("Clear profile: %v", err)
 }
@@ -155,8 +155,8 @@ that column.
 `len(slice)` for has-many/many2many, 1 or 0 for pointer relations
 (`association.go:418`):
 
+{/* src: relation_test.go:248 */}
 ```go
-<!-- src: relation_test.go:248 -->
 if n, err := db.Model(&carol).Association("Profile").Count(); err != nil || n != 1 {
 	t.Errorf("profile count = %d, %v", n, err)
 }
@@ -167,8 +167,8 @@ if n, err := db.Model(&carol).Association("Profile").Count(); err != nil || n !=
 The API test exercises every kind against one record — carol, user 3
 (`relation_test.go:230`):
 
+{/* src: relation_test.go:233 */}
 ```go
-<!-- src: relation_test.go:233 -->
 var carol relUser
 db.First(&carol, 3)
 

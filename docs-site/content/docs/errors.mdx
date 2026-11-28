@@ -10,8 +10,8 @@ going until the chain can stop.
 
 ## The sentinels
 
+{/* src: errors.go:18 (doc comment) */}
 ```go
-<!-- src: errors.go:18 (doc comment) -->
 // Sentinel errors for every condition the caller must branch on.
 // Never string-match these; use errors.Is.
 ```
@@ -38,8 +38,8 @@ The constraint sentinels are re-exported from the `dialect` package, and the
 schema sentinels from `schema`, so callers only import `fusion`
 (errors.go:29, errors.go:57).
 
+{/* src: errors.go:21 (doc comment) */}
 ```go
-<!-- src: errors.go:21 (doc comment) -->
 var got User
 err := db.First(&got, 999).Error
 if errors.Is(err, fusion.ErrRecordNotFound) {
@@ -57,8 +57,8 @@ switch on these values is total (errors_test.go:88).
 Every `*DB` carries one `Error` field. `AddError` records onto it with
 wrap-chain semantics (errors.go:83):
 
+{/* src: errors.go:83 (doc comment) */}
 ```go
-<!-- src: errors.go:83 (doc comment) -->
 // AddError records err on db's single error slot using wrap-chain
 // semantics: the first error is kept as the wrap head so errors.Is continues
 // to match it, and subsequent errors are appended with "; %w" so every cause
@@ -69,8 +69,8 @@ Concretely: the first error becomes the head of the chain; every later error
 is joined with `"; %w"`. Both causes stay branchable — the head is never
 lost, and later errors still match too (errors_test.go:25-44):
 
+{/* src: errors_test.go:31 (excerpt) */}
 ```go
-<!-- src: errors_test.go:31 (excerpt) -->
 db.AddError(first)  // db.Error wraps first
 db.AddError(second) // joined: errors.Is matches first AND second
 ```
@@ -98,8 +98,8 @@ Translation wraps rather than replaces — the driver error stays in the chain
 as a second `%w` cause (dialect/postgres/postgres.go:101). With translation
 off, the raw driver error is recorded untouched (errors_test.go:64-72).
 
+{/* src: errors_test.go:112 */}
 ```go
-<!-- src: errors_test.go:112 -->
 db, _ := fusion.Open(sqlite.Open(dsn), &fusion.Config{TranslateError: true})
 db.Exec(`CREATE TABLE uniq_users (id INTEGER PRIMARY KEY, email TEXT UNIQUE)`)
 db.Exec(`INSERT INTO uniq_users (email) VALUES ('a')`)
@@ -122,8 +122,8 @@ When a dialect lacks a capability, the error both matches
 `ErrUnsupportedFeature` and names the feature, so you can branch generically
 while logging precisely what was missing (errors.go:64):
 
+{/* src: errors_test.go:74 (excerpt) */}
 ```go
-<!-- src: errors_test.go:74 (excerpt) -->
 err := fusion.NewUnsupportedFeatureError("CompositeIn")
 errors.Is(err, fusion.ErrUnsupportedFeature)       // true
 errors.As(err, &target) // target.Feature == "CompositeIn"
@@ -151,8 +151,8 @@ as a behavioral contract (error_paths_test.go:22):
 | `Commit` without a transaction | `ErrInvalidTransaction` |
 | `Rollback` without a transaction | `ErrInvalidTransaction` |
 
+{/* src: error_paths_test.go:27 (excerpt) */}
 ```go
-<!-- src: error_paths_test.go:27 (excerpt) -->
 tests := []struct {
 	name string
 	want error

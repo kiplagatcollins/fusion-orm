@@ -9,8 +9,8 @@ A scope is a plain function `func(*DB) *DB` — a reusable query fragment you
 can name, test, and compose. `Scopes` registers them on the statement;
 they run when a finisher executes, not when you call `Scopes`.
 
+{/* src: chainable_api.go:273 */}
 ```go
-<!-- src: chainable_api.go:273 -->
 // Scopes applies chain functions lazily at finisher time (gorm-compatible).
 func (db *DB) Scopes(funcs ...func(*DB) *DB) *DB {
 	tx := db.getInstance()
@@ -30,8 +30,8 @@ Scopes accumulate: calling `Scopes` twice keeps both sets, in order.
 
 The canonical example — a named "adults" filter:
 
+{/* src: crud_test.go:203 */}
 ```go
-<!-- src: crud_test.go:203 -->
 adults := func(tx *DB) *DB { return tx.Where("age >= ?", 30) }
 var users []crudUser
 if err := db.Scopes(adults).Find(&users).Error; err != nil {
@@ -60,8 +60,8 @@ Scopes are stored as a statement setting (`fusion:scopes`) and applied by
 `applyScopes` when a finisher runs — `Find`, `First`, `Take`, `Last`,
 `Row`, `Rows`, and `Scan` all apply them:
 
+{/* src: chainable_api.go:306 */}
 ```go
-<!-- src: chainable_api.go:306 -->
 func applyScopes(db *DB) {
 	value, ok := db.Statement.Get("fusion:scopes")
 	if !ok {
@@ -100,8 +100,8 @@ Two consequences:
 An invalid condition raised inside a scope is not dropped — it is carried
 back onto the finisher chain (GORM #6283 class):
 
+{/* src: audit_fixes_test.go:475 */}
 ```go
-<!-- src: audit_fixes_test.go:475 -->
 func TestAuditScopeErrorsPropagate(t *testing.T) {
 	db := setupSoftDelete(t)
 	var out []softUser
@@ -133,8 +133,8 @@ also *consume* what an earlier scope produced.
 `Preload` accepts the same function type as an argument — an apply function
 shapes the query used to load the relation:
 
+{/* src: chainable_api.go:69 (doc comment) */}
 ```go
-<!-- src: chainable_api.go:69 (doc comment) -->
 // Preload requests a relation (or nested dotted path) to be loaded in one
 // batched query after the main query. Args may be a func(*DB) *DB apply
 // function, a SQL condition with args, or primary-key values.

@@ -20,8 +20,8 @@ The design targets gorm's chain-verb surface — `Model, Select, Where,
 Order, Limit, Offset, Joins, Preload, Group, Having, Distinct, Scopes,
 Clauses` — but `Group` and `Having` are the two verbs not yet built:
 
+{/* src: docs/DESIGN_SYSTEM.md:29 */}
 ```text
-<!-- src: docs/DESIGN_SYSTEM.md:29 -->
 Chain verbs | gorm-compatible names | Model, Select, Where, Order, Limit,
 Offset, Joins, Preload, Group, Having, Distinct, Scopes, Clauses
 ```
@@ -36,8 +36,8 @@ For a **global** aggregate, project a raw aggregate expression and scan it
 into a scalar. `Select` entries containing spaces or parentheses render
 verbatim, so the function call survives intact:
 
+{/* src: scan_test.go:65 */}
 ```go
-<!-- src: scan_test.go:65 -->
 var total int64
 if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
 	t.Errorf("scalar Scan = %d, %v", total, err)
@@ -63,8 +63,8 @@ It is tempting to smuggle `GROUP BY` through a `Select` column, since
 columns with spaces render verbatim. It fails, and it is worth seeing why.
 The statement builds `SELECT` before `FROM`:
 
+{/* src: statement.go:74 */}
 ```go
-<!-- src: statement.go:74 -->
 "with", "select", "insert", "update", "delete", "from", "join", "set", "values",
 ```
 
@@ -90,8 +90,8 @@ For per-group aggregates, drop to `database/sql` via `db.DB()` — the
 facade intentionally has no raw-read method on `*DB`, and the test suite's
 own helper says so:
 
+{/* src: audit_fixes_test.go:174 (doc comment) */}
 ```go
-<!-- src: audit_fixes_test.go:174 (doc comment) -->
 // scalarCount runs a raw scalar COUNT through the underlying pool (the
 // facade intentionally has no Raw method). Lives in the default suite so both
 // the promoted tests and the remaining audit-tagged tests can use it.
