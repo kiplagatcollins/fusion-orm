@@ -94,3 +94,36 @@ content/docs/
 1. Scaffold + build pipeline green (1–2 exemplar pages).
 2. Content by section, written in parallel batches.
 3. Reference tables + apicheck + link/typo pass + README + commit.
+
+## Addendum 1 — gorm.io × bun.uptrace.dev blend (2026-11-28)
+
+User approved combining the documentation patterns of gorm.io and
+bun.uptrace.dev:
+
+- **New `guides/` section (13 pages)**: why-fusion-orm (gorm feature
+  checklist + bun narrative), quick-reference (traditional + generics tabs),
+  patterns, debugging, pagination, complex-queries (Go → rendered SQL),
+  security, performance (CHANGELOG v0.4.0 numbers only), comparison,
+  migrating-from-gorm, migrating-from-bun, examples (starter service), faq.
+- **Sidebar regrouped** with gorm-style labeled separators.
+- **Nav** gains a Reference link to pkg.go.dev (module verified live).
+- **check-api.mjs** skips fences tagged `tab="GORM"`/`tab="bun"` (foreign
+  examples) but keeps the Group/Having ban on fusion code.
+- **LICENSE** (MIT) added at repo root — pkg.go.dev reported "License: None
+  detected" and hid the package docs.
+
+## Addendum 2 — "Weld" visual identity (2026-11-28)
+
+User approved the Weld proof-sheet direction (chosen over Foundry/Byte
+Buffer/Gopher Workshop after competitive research across Prisma, Drizzle,
+Turso, PlanetScale, Bun, Hono, Stripe, Vitest, Svelte):
+
+- Fonts: Bricolage Grotesque + IBM Plex Sans + IBM Plex Mono (no Inter).
+- Tokens: warm paper/ink light, warm graphite forge dark (anti-halation),
+  weld-cyan accent; dialect colors are semantic (SQLite amber, PostgreSQL
+  blue), never decorative.
+- Signature: the weld-seam Proof pane (chain ║ SQL) + dialect chips +
+  clause-chip hero choreography (reduced-motion safe).
+- Provenance markers moved out of code fences to invisible MDX comments
+  (they previously rendered as visible code).
+- Sidebar separators deduplicated against folder titles.
