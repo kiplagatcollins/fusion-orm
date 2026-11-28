@@ -1,0 +1,296 @@
+---
+title: Quick reference
+description: A cheat sheet — one short, source-verified snippet per common task, with the traditional and generics APIs side by side.
+---
+
+Every snippet below is copied or trimmed from the repository source; the
+provenance comment names the file and line it came from.
+
+## Open and migrate
+
+{/* src: README.md:33 */}
+```go
+db, err := fusion.Open(sqlite.Open("app.db"))
+if err != nil {
+	panic(err)
+}
+m, err := db.Migrator()
+if err != nil {
+	panic(err)
+}
+if err := m.AutoMigrate(context.Background(), &User{}); err != nil {
+	panic(err)
+}
+```
+
+One `*DB` is safe for concurrent use — chain derivatives off it, never
+mutate it.
+
+## Define a model
+
+{/* src: model_test.go:98 */}
+```go
+type userWithUUIDModel struct {
+	UUIDModel
+	Email string
+}
+
+func (userWithUUIDModel) TableName() string { return "base_uuid_users" }
+```
+
+Embed `fusion.Model` (autoincrement ID, timestamps, soft delete) or
+`fusion.UUIDModel` (UUIDv7 PK) when you want those defaults; `TableName()`
+is optional but explicit beats the naming strategy.
+
+## Create
+
+{/* src: README.md:45 */}
+```go
+user := User{Name: "Ada"}
+if err := db.Create(&user).Error; err != nil {
+	panic(err)
+}
+```
+
+## Batch create
+
+{/* src: crud_test.go:85 */}
+```go
+users := make([]crudUser, 7)
+for i := range users {
+	users[i].Name = fmt.Sprintf("u%d", i)
+}
+if err := db.CreateBatchSize(3).Create(&users).Error; err != nil {
+	// ...
+}
+```
+
+`CreateBatchSize(n)` caps the rows per INSERT statement; PKs are backfilled
+per row.
+
+## Query one / many
+
+import { Proof } from '@/components/proof';
+
+<Proof
+  go={`db.Model(&User{}).
+    Where("age > ?", 18).
+    Order("id DESC").
+    Limit(5).
+    Find(&users)`}
+  sql={`SELECT * FROM "users"
+WHERE age > $1
+ORDER BY id DESC
+LIMIT 5`}
+  meta={["postgres · $n placeholders", "1 round-trip"]}
+/>
+
+<Tabs items={["Traditional", "Generics"]}>
+  <Tab>
+{/* src: crud_test.go:62 */}
+    ```go
+    u := crudUser{Name: "dave", Age: 22}
+    if err := db.Create(&u).Error; err != nil {
+    	// ...
+    }
+    var got crudUser
+    if err := db.First(&got, u.ID).Error; err != nil {
+    	// ...
+    }
+
+    var all []crudUser
+    if err := db.Find(&all).Error; err != nil {
+    	// ...
+    }
+    ```
+    `First` returns `ErrRecordNotFound` on a miss; `Find` returns an empty
+    slice and a nil error.
+  </Tab>
+  <Tab>
+{/* src: example_test.go:129 */}
+    ```go
+    users := fusion.G[exampleUser](e.session)
+    exampleMust(users.Create(&exampleUser{Name: "Ada"}))
+    found, err := users.Where("name = ?", "Ada").Find()
+    ```
+
+{/* src: generics.go:184 (doc comment) */}
+    ```go
+    got, err := fusion.G[User](db).First(7)
+    ```
+
+    `G[T]` is sugar over the same engine — the generated SQL is identical
+    (`generics_test.go:71`).
+  </Tab>
+</Tabs>
+
+## Update
+
+<Tabs items={["Traditional", "Generics"]}>
+  <Tab>
+{/* src: crud_test.go:386 */}
+    ```go
+    db.Model(&crudUser{}).Where("name = ?", "alice").Update("age", 34)
+    ```
+    `Update` sets one column; `Updates` takes a map or struct. `UpdateColumn(s)`
+    skips hooks and automatic timestamps.
+  </Tab>
+  <Tab>
+{/* src: generics_test.go:56 */}
+    ```go
+    if err := fusion.G[User](db).Where("id = ?", u.ID).Update("name", "renamed"); err != nil {
+    	// ...
+    }
+    ```
+  </Tab>
+</Tabs>
+
+A `WHERE` clause is required unless `Config.AllowGlobalUpdate` is set.
+
+## Delete and soft delete
+
+<Tabs items={["Traditional", "Generics"]}>
+  <Tab>
+{/* src: soft_delete_test.go:56 */}
+    ```go
+    if err := db.Delete(&softUser{}, all[0].ID).Error; err != nil {
+    	// ...
+    }
+    ```
+    Soft delete activates when the model has a `DeletedAt` field (or a
+    `softdelete` tag): `Delete` sets it, queries filter `deleted_at IS NULL`.
+    `Unscoped()` reads past the filter; `Restore` undeletes.
+  </Tab>
+  <Tab>
+{/* src: generics_test.go:63 */}
+    ```go
+    if err := fusion.G[User](db).Where("id = ?", u.ID).Delete(); err != nil {
+    	// ...
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Count and Pluck
+
+<Tabs items={["Traditional", "Generics"]}>
+  <Tab>
+{/* src: example_test.go:146 */}
+    ```go
+    var visible int64
+    exampleMust(e.session.Model(&exampleSoftUser{}).Count(&visible).Error)
+    ```
+    `Pluck` scans one column into a slice (`scan_test.go:59`).
+  </Tab>
+  <Tab>
+{/* src: generics_test.go:59 */}
+    ```go
+    var count int64
+    if err := fusion.G[User](db).Count(&count); err != nil {
+    	// ...
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Transactions
+
+{/* src: transaction_test.go:52 */}
+```go
+err := db.Transaction(func(tx *DB) error {
+	return tx.Exec("INSERT INTO users (name) VALUES (?)", "alice").Error
+})
+```
+
+Commit on nil error, rollback on error or panic. Nested `Transaction` calls
+run through savepoints automatically (`transaction_test.go:110`).
+
+## Preload
+
+{/* src: example_test.go:106 */}
+```go
+exampleMust(e.session.Model(&exampleUser{}).
+	Preload("Profile").Preload("Posts").
+	First(&got, user.ID).Error)
+```
+
+One batched query per relation, nested paths with `Preload("A.B")` — never
+an N+1 (`relation_test.go:185`).
+
+## FindInBatches
+
+{/* src: crud_test.go:255 */}
+```go
+result := db.FindInBatches(&[]crudUser{}, 2, func(tx *DB, batch int) error {
+	var rows []crudUser
+	if err := tx.Find(&rows).Error; err != nil {
+		return err
+	}
+	// process rows
+	return nil
+})
+```
+
+Paginates by primary key; the callback gets a fresh `tx` per batch.
+
+## Raw SQL
+
+{/* src: exec.go:16 */}
+```go
+tx := db.Exec("UPDATE users SET active = ?", true)
+if tx.Error != nil { /* ... */ }
+```
+
+{/* src: crud_test.go:367 */}
+```go
+row := db.Model(&crudUser{}).Where("name = ?", "alice").Select("age").Row()
+var age int
+if err := row.Scan(&age); err != nil {
+	// ...
+}
+```
+
+`Rows()` returns a raw `*sql.Rows` (close it yourself); `Scan(dest)` scans
+the built query into a struct, map, or scalar.
+
+## Upsert
+
+{/* src: audit_fixes_test.go:499 */}
+```go
+upsert := clause.OnConflict{UpdateColumns: []string{"name", "age"}}
+if err := db.Clauses(upsert).Create(&upsertUser{ID: 1, Name: "b", Age: 11}).Error; err != nil {
+	// ...
+}
+```
+
+`OnConflict{DoNothing: true}` or `UpdateAll: true` are the other shapes;
+both dialects support it.
+
+## See the SQL
+
+{/* src: example_test.go:117 */}
+```go
+sql := e.session.ToSQL(func(tx *fusion.DB) *fusion.DB {
+	return tx.Model(&exampleUser{}).Where("name = ?", "Ada").Find(&[]exampleUser{})
+})
+```
+
+`Session(&Session{DryRun: true})` captures without executing; `Debug()`
+traces every statement at Info level.
+
+## Where next
+
+<Cards>
+  <Card href="/docs/getting-started/quick-start" title="Quick start">
+    The full walkthrough, with SQL output.
+  </Card>
+  <Card href="/docs/crud/index" title="CRUD">
+    Create, query, update, delete, upsert in depth.
+  </Card>
+  <Card href="/docs/generics" title="Generics">
+    The full `G[T]` surface.
+  </Card>
+  <Card href="/docs/transactions" title="Transactions">
+    Callbacks, savepoints, isolation levels.
+  </Card>
+</Cards>

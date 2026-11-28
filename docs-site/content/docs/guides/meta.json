@@ -1,0 +1,18 @@
+{
+  "title": "Guides",
+  "pages": [
+    "index",
+    "quick-reference",
+    "patterns",
+    "debugging",
+    "pagination",
+    "complex-queries",
+    "security",
+    "performance",
+    "comparison",
+    "migrating-from-gorm",
+    "migrating-from-bun",
+    "examples",
+    "faq"
+  ]
+}

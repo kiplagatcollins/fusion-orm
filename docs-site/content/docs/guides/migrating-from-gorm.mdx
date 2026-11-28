@@ -1,0 +1,253 @@
+---
+title: Migrating from GORM
+description: Tag aliases, API parity, behavior differences, and config mapping for moving a gorm codebase onto fusion-orm.
+---
+
+fusion-orm is written for gorm users: the chainable names, finisher names,
+sentinel errors, and base models are the same, struct tags parse gorm
+syntax directly, and `Config` carries the same knobs. This page covers
+what maps 1:1, what differs in behavior, and what is genuinely missing.
+
+## Tag mapping
+
+The parser accepts gorm's `;` separator as well as `,`, and aliases gorm's
+key names onto fusion's keys (`schema/tag.go:72-74`):
+
+{/* src: schema/tag.go:53 (doc comment) */}
+```go
+// gormTagAliases documents the 1:1 migration from gorm:"..." keys.
+```
+
+| gorm tag | fusion tag | Notes |
+| --- | --- | --- |
+| `primaryKey` | `pk` | Aliased (`schema/tag.go:55`) |
+| `autoIncrement` | `autoincrement` | Aliased (`schema/tag.go:56`) |
+| `not null` | `notnull` | Space is stripped during key normalization (`schema/tag.go:38-40`) |
+| `uniqueIndex` | `unique` | Aliased (`schema/tag.go:58`) |
+| `embedded` | `embed` | Aliased (`schema/tag.go:59`) |
+| `size:N` | `type:...` | Maps onto `type` with the value passed through (`schema/tag.go:69`); prefer an explicit `type:varchar(N)` |
+| `column:NAME` | `column:NAME` | Same |
+| `type:SQL` | `type:SQL` | Same |
+| `notnull` | `notnull` | Same |
+| `default:VALUE` | `default:VALUE` | Same |
+| `index[:NAME]` | `index[:NAME]` | Same |
+| `unique[:NAME]` | `unique[:NAME]` | Same |
+| `-`, `->`, `<-` | `-`, `->`, `<-` | Same semantics |
+| `serializer:json` | `serializer:json` (or bare `json`) | Both enable JSON marshaling (`schema/field.go:209`) |
+| `foreignKey:FIELD` | `foreignKey:FIELD` | Same |
+| `references:FIELD` | `references:FIELD` | Same |
+| `many2many:TABLE` | `many2many:TABLE` | Same |
+| `polymorphic[:VALUE]` | `polymorphic[:VALUE]` | Same |
+
+The parser's own test case is a complete gorm tag migrating unchanged
+(`schema/tag_test.go:20`):
+
+{/* src: schema/tag_test.go:20 */}
+```go
+{"gorm semicolon migration", "column:user_email;primaryKey;autoIncrement;not null;uniqueIndex;foreignKey:UserID", "", map[string]string{
+	"column": "user_email", "pk": "", "autoincrement": "", "notnull": "",
+	"unique": "", "foreignkey": "UserID",
+}},
+```
+
+You can leave most tags exactly as they are. The one structural change:
+fusion tags are spelled `fusion:"..."`.
+
+<Callout type="info" title="Unknown keys">
+Unknown `key:value` keys warn through the logger by default; set
+`Config.StrictTags` to fail the parse with `schema.ErrInvalidTag` instead
+(`schema/tag.go:100-106`).
+</Callout>
+
+## API parity
+
+Same names, same signatures where the semantics allow:
+
+```go tab="GORM"
+db, err := gorm.Open(sqlite.Open("app.db"), &gorm.Config{})
+
+tx := db.Model(&User{}).Where("name = ?", "Ada").First(&user)
+db.Create(&user)
+db.Save(&user)
+db.Model(&User{}).Updates(map[string]any{"age": 31})
+db.Delete(&user, user.ID)
+```
+
+```go tab="fusion"
+db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{})
+
+tx := db.Model(&User{}).Where("name = ?", "Ada").First(&user)
+db.Create(&user)
+db.Save(&user)
+db.Model(&User{}).Updates(map[string]any{"age": 31})
+db.Delete(&user, user.ID)
+```
+
+| gorm | fusion | Same? |
+| --- | --- | --- |
+| `gorm.DB` | `fusion.DB` | Session handle; copy-on-write chaining in both |
+| `gorm.Open(dialector, &gorm.Config{})` | `fusion.Open(dialector, &fusion.Config{})` | Same shape |
+| `gorm.Model` | `fusion.Model` | `ID/CreatedAt/UpdatedAt/DeletedAt` (`model_base.go:15-20`) |
+| `gorm.DeletedAt` | `fusion.DeletedAt` | `Time/Valid`, `Valuer`/`Scanner` (`soft_delete.go:18-21`) |
+| `gorm.G[T]` | `fusion.G[T]` | Checked chain + finisher interfaces (`generics.go:11-58`) |
+| Chainables: `Model, Where, Or, Order, Limit, Offset, Select, Distinct, Joins, Preload, Scopes, Clauses, Unscoped, Session, WithContext, Debug, Attrs, Assign, FirstOrInit, FirstOrCreate, Count, Pluck` | Same names | Same receiver semantics |
+| Finishers: `Create, Save, Find, First, Take, Last, Update, Updates, Delete, FindInBatches, Row, Rows, Scan, Exec` | Same names | Same |
+| `UpdateColumn`/`UpdateColumns` | Same | Skip hooks and timestamps in both |
+| `ErrRecordNotFound` | Same sentinel value, `errors.Is`-compatible (`errors.go:21-23`) | Yes |
+
+## Behavior differences
+
+These are the deliberate deviations. Read them before trusting muscle
+memory.
+
+### No `Group()` or `Having()`
+
+fusion-orm does **not** implement `Group()` or `Having()` chainable
+methods — there is no `clause.Group` builder and no `GROUP BY` slot in the
+build order. Global aggregates work through a raw `Select` plus `Scan`:
+
+{/* src: scan_test.go:65 */}
+```go
+var total int64
+if err := db.Model(&crudUser{}).Select(`COUNT(*) AS total`).Scan(&total).Error; err != nil || total != 3 {
+	t.Errorf("scalar Scan = %d, %v", total, err)
+}
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT COUNT(*) AS total FROM "crud_users"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT COUNT(*) AS total FROM "crud_users"
+```
+
+Per-group aggregation needs raw SQL via `Exec`/`Rows`/`Scan` until the
+clauses land. The full honest walkthrough lives in
+[GROUP BY & HAVING](/docs/querying/group-by-having).
+
+### `Assign` applies only when the record is NOT found
+
+In gorm, `Assign` values are applied both on found and not-found paths of
+`FirstOrInit`/`FirstOrCreate`. In fusion-orm, `Assign` is applied only in
+the not-found branch of `FirstOrInit` (`finisher_api.go:487-494`) — a
+found record is returned untouched.
+
+### `Save` with a set primary key routes to `Updates`
+
+`Save` on a record whose PK is set goes through `Updates`
+(`finisher_api.go:72-77`), and `Updates` with a struct writes **non-zero
+fields only** (`finisher_api.go:271-278`). Writing an explicit zero value
+needs a map:
+
+{/* src: finisher_api.go:72 */}
+```go
+if cond, vars, ok := pkCondition(table, values[0]); ok {
+	return db.Where(cond, vars...).Updates(value)
+}
+```
+
+```go
+// zero-value writes need Updates(map):
+db.Model(&User{}).Where("id = ?", u.ID).Updates(map[string]any{"age": 0, "name": "x"})
+```
+
+### Delete by a slice of primary keys is not supported
+
+`Delete` conditions accept a string with args, a scalar id, or a struct /
+map condition — not a slice of ids (`finisher_api.go:145-185`). A slice
+lands in the default case and fails with `ErrInvalidValue`. There is no
+slice-expanding `IN` helper either — bound values are never rewritten into
+lists (`statement.go:296-299`). Loop the ids, or issue the statement per
+id:
+
+```go
+for _, id := range ids {
+	db.Delete(&User{}, id)
+}
+```
+
+### `UpdateColumns` behaves the same, not differently
+
+`UpdateColumn`/`UpdateColumns` skip hooks **and** automatic timestamps,
+exactly like gorm (`finisher_api.go:228-239`):
+
+{/* src: finisher_api.go:233 (doc comment) */}
+```go
+// UpdateColumns is Updates without hooks or automatic timestamps.
+```
+
+## Not yet in fusion-orm
+
+| gorm feature | Status in fusion-orm |
+| --- | --- |
+| `DBResolver` (read/write splitting) | Not implemented |
+| `Sharding` | Not implemented |
+| `Hints` (optimizer hints) | Not implemented |
+| `Gen` (code generation) | Not implemented |
+| Prometheus plugin | Not implemented (observability is via `QueryHook`/`SlogQueryHook`) |
+
+<Callout type="error" title="Also absent by design">
+`Group()` / `Having()` are not yet implemented at all — anything showing
+them chained on a `fusion.DB` is wrong. Dialects shipped are SQLite and
+PostgreSQL only; MySQL and MSSQL are gorm's territory.
+</Callout>
+
+## Config mapping
+
+`gorm.Config` fields your code probably sets, and where they land:
+
+```go tab="GORM"
+db, err := gorm.Open(sqlite.Open("app.db"), &gorm.Config{
+	Logger:               logger.Default.LogMode(logger.Warn),
+	NowFunc:              func() time.Time { return time.Now().UTC() },
+	DryRun:               false,
+	AllowGlobalUpdate:    false,
+	SkipDefaultTransaction: true,
+	PrepareStmt:          true,
+	TranslateError:       true,
+	DisableAutomaticPing: false,
+	NamingStrategy:       schema.NamingStrategy{},
+	FullSaveAssociations: true,
+})
+```
+
+```go tab="fusion"
+db, err := fusion.Open(sqlite.Open("app.db"), &fusion.Config{
+	Logger:               logger.Default.LogMode(logger.Warn),
+	NowFunc:              func() time.Time { return time.Now().UTC() },
+	DryRun:               false,
+	AllowGlobalUpdate:    false,
+	SkipDefaultTransaction: true,
+	PrepareStmt:          true,
+	TranslateError:       true,
+	DisableAutomaticPing: false,
+	NamingStrategy:       schema.NamingStrategy{},
+	FullSaveAssociations: true,
+})
+```
+
+All ten fields exist with the same meaning (`fusion.go:52-102`). Two
+fusion-specific additions worth setting on new code:
+
+- **`StrictTags`** — reject unknown tag keys at parse time instead of
+  warning (`fusion.go:75-76`).
+- **`PreparedStmtCacheSize` / `PreparedStmtTTL`** — bound and expire the
+  prepared-statement cache that `PrepareStmt` enables (`fusion.go:79-82`).
+
+## Where next
+
+<Cards>
+  <Card href="/docs/models/tag-reference" title="Tag reference">
+    The full fusion tag vocabulary, including every gorm alias.
+  </Card>
+  <Card href="/docs/api-reference/chainable-methods" title="Chainable methods">
+    Every chain verb fusion-orm implements, with semantics.
+  </Card>
+  <Card href="/docs/querying/group-by-having" title="GROUP BY & HAVING">
+    The honest replacement guide for the two missing chain verbs.
+  </Card>
+  <Card href="/docs/core-concepts/chaining" title="Chaining">
+    Copy-on-write semantics — identical contract to gorm sessions.
+  </Card>
+</Cards>

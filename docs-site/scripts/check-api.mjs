@@ -59,6 +59,7 @@ const allow = new Set([
   'WithResult', // *fusion.Generic[T]
   'Before', 'After', 'Match', 'Execute', 'MarkFinalizer', // CallbackProcessor
   'Interface', 'Add', // misc (type names, slog groups)
+  'Encode', 'Decode', 'UTC', // stdlib (json, time)
 ]);
 
 // Methods that must never appear in callable position — not implemented.
@@ -103,10 +104,31 @@ for (const field of surface.configFields) {
 // Scope: direct calls on db/tx receivers, and chained calls on the result
 // of another call (`.Model(...).Where(`). Package-qualified calls like
 // clause.Expr( are not matched (no leading receiver dot).
+// Fences tagged tab="GORM" / tab="bun" are foreign-library examples and are
+// skipped — their APIs are not fusion's surface.
 const callRe = /(?:\b(?:db|tx)\.|\)\.)((?:[A-Z][A-Za-z0-9]*))\(/g;
+const foreignFence = /tab="(GORM|bun|go-pg)"/;
 for (let i = 0; i < files.length; i++) {
-  const text = allText[i];
   const rel = files[i].replace(siteRoot + '/', '');
+  // Split into fence/non-fence segments, tracking the opening fence meta.
+  const lines = allText[i].split('\n');
+  let inFence = false;
+  let foreign = false;
+  const scoped = [];
+  for (const line of lines) {
+    if (line.trimStart().startsWith('```')) {
+      if (!inFence) {
+        inFence = true;
+        foreign = foreignFence.test(line);
+      } else {
+        inFence = false;
+        foreign = false;
+      }
+      continue;
+    }
+    if (!foreign) scoped.push(line);
+  }
+  const text = scoped.join('\n');
   let m;
   while ((m = callRe.exec(text)) !== null) {
     const name = m[1];
