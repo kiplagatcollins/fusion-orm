@@ -6,12 +6,16 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "types:check": "next typegen && tsc --noEmit",
     "check:api": "bun scripts/check-api.mjs",
     "check:links": "bun scripts/check-links.mjs",
     "check": "bun run types:check && bun run check:links && bun run check:api"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "cn": "^0.5.2",
     "fumadocs-core": "16.19.7",
     "fumadocs-mdx": "15.6.4",
@@ -29,6 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.32",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.170.0"
   }
 }
