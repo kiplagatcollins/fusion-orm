@@ -1,0 +1,651 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>fusion-orm — SQL-first Go ORM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D97707',
+        'light-primary': '#432173',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#5B3A8C',
+        'light-on-primary-container': '#F8EDFF',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEDE3',
+        'light-on-secondary-container': '#4D2600',
+        'light-tertiary': '#453200',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#F6F6FA',
+        'light-on-background': '#1C1A27',
+        'light-surface': '#FDF8FF',
+        'light-surface-dim': '#DDD7E9',
+        'light-surface-bright': '#FDF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F1FF',
+        'light-surface-container': '#F1EBFD',
+        'light-surface-container-high': '#EBE5F8',
+        'light-surface-container-highest': '#E5E0F2',
+        'light-on-surface': '#1C1A27',
+        'light-surface-variant': '#E9DFEE',
+        'light-on-surface-variant': '#4A4550',
+        'light-outline': '#7B7481',
+        'light-outline-variant': '#CCC3D2',
+        'light-inverse-surface': '#312F3C',
+        'light-inverse-on-surface': '#F4EEFF',
+        'light-inverse-primary': '#D6BAFF',
+        'dark-primary': '#D6BAFF',
+        'dark-on-primary': '#3E1C6F',
+        'dark-primary-container': '#5B3A8C',
+        'dark-on-primary-container': '#F8EDFF',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#6E3900',
+        'dark-on-secondary-container': '#FFDCC3',
+        'dark-tertiary': '#E6C272',
+        'dark-on-tertiary': '#3F2E00',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-background': '#13121E',
+        'dark-on-background': '#E5E0F2',
+        'dark-surface': '#13121E',
+        'dark-surface-dim': '#13121E',
+        'dark-surface-bright': '#3A3745',
+        'dark-surface-container-lowest': '#0E0D19',
+        'dark-surface-container-low': '#1C1A27',
+        'dark-surface-container': '#201E2B',
+        'dark-surface-container-high': '#2A2835',
+        'dark-surface-container-highest': '#353341',
+        'dark-on-surface': '#E5E0F2',
+        'dark-surface-variant': '#4A4550',
+        'dark-on-surface-variant': '#CCC3D2',
+        'dark-outline': '#958E9B',
+        'dark-outline-variant': '#4A4550',
+        'dark-inverse-surface': '#E5E0F2',
+        'dark-inverse-on-surface': '#312F3C',
+        'dark-inverse-primary': '#6E4DA0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+        'code': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'code-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&amp;family=Hanken+Grotesk:wght@400;500;600&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body antialiased selection:bg-light-primary selection:text-light-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="#" class="flex items-center gap-gutter-sm text-light-on-surface dark:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-code text-code-sm" data-design-text-token="code-sm">fn</span>
+            <span class="font-headline text-title-lg tracking-tight" data-design-text-token="title-lg">fusion-orm</span>
+          </a>
+
+          <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-lg">
+            <a href="#start-here" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Docs</a>
+            <a href="https://pkg.go.dev/github.com/kiplagatcollins/fusion-orm" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Reference</a>
+            <a href="#capabilities" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Capabilities</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <!-- COMPONENT: searchbar-standard -->
+          <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center w-60 rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-3 py-1.5 focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-1 focus-within:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline mr-2" aria-hidden="true">search</span>
+            <input id="doc-search-input" type="search" aria-label="Search documentation" placeholder="Search docs..." class="w-full bg-transparent border-0 p-0 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0">
+            <kbd class="ml-2 px-1.5 py-0.5 rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-code text-code-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="code-sm">⌘K</kbd>
+          </form>
+
+          <!-- COMPONENT: button-icon -->
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle color theme" class="inline-flex items-center justify-center w-9 h-9 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+
+          <a href="https://github.com/kiplagatcollins/fusion-orm" aria-label="GitHub repository" class="inline-flex items-center justify-center w-9 h-9 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">code</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- Editorial Hero -->
+      <section class="pt-section pb-gutter-xl px-page-margin">
+        <div class="max-w-4xl mx-auto text-center flex flex-col items-center gap-gutter-lg">
+          <div class="inline-flex items-center gap-gutter-sm px-3 py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <span class="material-symbols-outlined text-[15px] text-light-secondary dark:text-dark-secondary" aria-hidden="true">bolt</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Built on database/sql · SQLite &amp; PostgreSQL</span>
+          </div>
+
+          <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="display-lg">
+            What you chain is the SQL that runs.
+          </h1>
+
+          <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl text-pretty" data-design-text-token="body-lg">
+            fusion-orm pairs a SQL-first query engine with a fluent Go chaining API—predictable statements, zero reflection magic, and batched relation preloading.
+          </p>
+
+          <!-- Copyable Install Bar -->
+          <div class="inline-flex items-center gap-gutter-md pl-4 pr-2 py-2 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant shadow-sm">
+            <code class="font-code text-code-md text-light-on-surface dark:text-dark-on-surface select-all" data-design-text-token="code-md">go get github.com/kiplagatcollins/fusion-orm</code>
+            <button id="copy-install-btn" data-component-id="button-inline-copy" data-component-type="button" data-component-variant="tertiary" type="button" aria-label="Copy install command" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              <span id="copy-icon" class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+              <span id="copy-label" data-design-text-token="label-sm">Copy</span>
+            </button>
+          </div>
+
+          <!-- Primary & Secondary CTAs -->
+          <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-gutter-xs">
+            <!-- COMPONENT: button-with-icon -->
+            <a href="https://fusion-orm.cokicollinji.workers.dev/docs/getting-started/quick-start" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container dark:hover:text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rocket_launch</span>
+              <span data-design-text-token="label-lg">Get started</span>
+            </a>
+
+            <!-- COMPONENT: button-secondary -->
+            <a href="https://pkg.go.dev/github.com/kiplagatcollins/fusion-orm" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">API reference</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Go-to-SQL Compiler Workbench -->
+      <section aria-label="Interactive query compiler" class="pb-section px-page-margin">
+        <div class="max-w-5xl mx-auto">
+
+          <!-- Pipeline Controls Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md mb-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1" data-design-text-token="label-sm">Clauses:</span>
+
+              <!-- Locked base clause -->
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-code text-code-sm border border-light-outline-variant dark:border-dark-outline-variant" data-design-text-token="code-sm">model</span>
+
+              <!-- Toggleable clause pills -->
+              <button type="button" data-clause="where" aria-pressed="true" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" class="clause-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-code text-code-sm border border-light-primary dark:border-dark-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="code-sm">where</span>
+              </button>
+
+              <button type="button" data-clause="order" aria-pressed="true" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" class="clause-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-code text-code-sm border border-light-primary dark:border-dark-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="code-sm">order</span>
+              </button>
+
+              <button type="button" data-clause="limit" aria-pressed="true" data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" class="clause-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-code text-code-sm border border-light-primary dark:border-dark-primary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="code-sm">limit</span>
+              </button>
+
+              <button type="button" data-clause="preload" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="clause-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-code text-code-sm border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="code-sm">preload</span>
+              </button>
+
+              <span class="hidden sm:inline font-code text-code-sm text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1" data-design-text-token="code-sm">→ BuildClauses → []byte</span>
+            </div>
+
+            <!-- Dialect Switcher -->
+            <div class="inline-flex items-center p-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+              <button type="button" data-dialect="postgres" aria-pressed="true" class="dialect-btn px-3 py-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest text-light-on-surface dark:text-dark-on-surface font-code text-code-sm shadow-sm transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="code-sm">postgres</span>
+              </button>
+              <button type="button" data-dialect="sqlite" aria-pressed="false" class="dialect-btn px-3 py-1 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-code text-code-sm transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="code-sm">sqlite</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dual-Pane Compiler Card -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant shadow-sm overflow-hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-light-outline-variant dark:divide-dark-outline-variant">
+              <!-- Go Chain Pane -->
+              <div class="flex flex-col">
+                <div class="px-5 py-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+                  <span class="font-code text-code-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="code-sm">chain · Go</span>
+                  <span class="font-code text-code-sm text-light-primary dark:text-dark-primary" data-design-text-token="code-sm">db.Model(&amp;User{})</span>
+                </div>
+                <pre id="go-output" class="p-6 font-code text-code-md text-light-on-surface dark:text-dark-on-surface overflow-x-auto leading-relaxed tabular-nums"></pre>
+              </div>
+
+              <!-- Compiled SQL Pane -->
+              <div class="flex flex-col">
+                <div class="px-5 py-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+                  <span class="font-code text-code-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="code-sm">SQL · compiled</span>
+                  <span id="dialect-badge" class="font-code text-code-sm text-light-secondary dark:text-dark-secondary" data-design-text-token="code-sm">$n placeholders</span>
+                </div>
+                <pre id="sql-output" class="p-6 font-code text-code-md text-light-on-surface dark:text-dark-on-surface overflow-x-auto leading-relaxed tabular-nums"></pre>
+              </div>
+            </div>
+
+            <!-- Workbench Footer Metadata -->
+            <footer class="px-5 py-3 bg-light-surface-container-low dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-md">
+                <span id="dialect-summary" class="font-code text-code-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="code-sm">postgres · $n placeholders</span>
+                <span class="text-light-outline-variant dark:text-dark-outline-variant">·</span>
+                <span id="roundtrip-summary" class="font-code text-code-sm text-light-primary dark:text-dark-primary tabular-nums" data-design-text-token="code-sm">1 round-trip</span>
+              </div>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Toggle clauses above to inspect the generated SQL</span>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Bento Capability Grid ("Everything in the box") -->
+      <section id="capabilities" class="py-section px-page-margin bg-light-surface-container-low dark:bg-dark-surface-container-low border-y border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="max-w-5xl mx-auto">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-xl">
+            <div>
+              <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Everything in the box</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1" data-design-text-token="body-md">
+                Zero external runtime dependencies beyond database/sql and your driver.
+              </p>
+            </div>
+            <a href="https://fusion-orm.cokicollinji.workers.dev/docs/guides" class="font-label text-label-lg text-light-primary dark:text-dark-primary hover:underline inline-flex items-center gap-1" data-design-text-token="label-lg">
+              <span>Why fusion-orm</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+
+          <!-- 3-Column Bento Groups -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+
+            <!-- Group 1: Query & Relations -->
+            <div class="p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md h-full">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_tree</span>
+                </span>
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Query &amp; relations</h3>
+              </div>
+
+              <ul class="flex flex-col gap-gutter-md">
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/relations/preload" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Batched nested Preload</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">One query per relation, no N+1.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/relations/joins" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Inline Joins</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Dotted alias__column scanning directly into structs.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/relations/association-api" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Association API</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Find, Append, Replace, Delete, Clear, Count.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/models/composite-primary-keys" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Composite primary keys</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Full support with row-value keysets.</p>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Group 2: Safety & Performance -->
+            <div class="p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md h-full">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield</span>
+                </span>
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Safety &amp; runtime</h3>
+              </div>
+
+              <ul class="flex flex-col gap-gutter-md">
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/transactions" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Transactions &amp; savepoints</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Automatic commit, rollback, and nested savepoints.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/prepared-statements" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Prepared statement cache</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Built-in LRU + TTL statement cache per connection.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/soft-delete" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Soft delete</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Automatic deleted_at scoping with Unscoped and Restore.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/errors" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Sentinel errors</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Driver constraint translation to Go errors.</p>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Group 3: Developer Ergonomics -->
+            <div class="p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md h-full">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container text-light-primary dark:text-dark-primary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">terminal</span>
+                </span>
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Ergonomics &amp; tooling</h3>
+              </div>
+
+              <ul class="flex flex-col gap-gutter-md">
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/generics" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Generics facade G[T]</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Same SQL engine with compile-time typed results.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/migrations" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Migrations</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">AutoMigrate plus versioned Go and SQL migrations.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/hooks-and-observability" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">Hooks &amp; observability</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Query hooks, slog adapter, and slow-query tracing.</p>
+                  </a>
+                </li>
+                <li>
+                  <a href="https://fusion-orm.cokicollinji.workers.dev/docs/guides/debugging" class="group block">
+                    <div class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-md">ToSQL &amp; DryRun</div>
+                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Inspect the exact statement before execution.</p>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- Documentation Tracks ("Start here") -->
+      <section id="start-here" class="py-section px-page-margin">
+        <div class="max-w-5xl mx-auto">
+          <div class="mb-gutter-xl">
+            <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Start here</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1" data-design-text-token="body-md">
+              Jump straight to the guide or reference that fits your task.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+            <!-- COMPONENT: card-interactive -->
+            <a href="https://fusion-orm.cokicollinji.workers.dev/docs/getting-started/quick-start" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group block p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change h-full">
+              <header class="flex items-center justify-between gap-3 mb-2">
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-lg">Quick start</h3>
+                <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" aria-hidden="true">arrow_forward</span>
+              </header>
+              <div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Open, migrate, create, query — in one page.</p>
+              </div>
+            </a>
+
+            <!-- COMPONENT: card-interactive -->
+            <a href="https://fusion-orm.cokicollinji.workers.dev/docs/guides/quick-reference" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group block p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change h-full">
+              <header class="flex items-center justify-between gap-3 mb-2">
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-lg">Quick reference</h3>
+                <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" aria-hidden="true">arrow_forward</span>
+              </header>
+              <div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Every common task, traditional and generics side by side.</p>
+              </div>
+            </a>
+
+            <!-- COMPONENT: card-interactive -->
+            <a href="https://fusion-orm.cokicollinji.workers.dev/docs/guides" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group block p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change h-full">
+              <header class="flex items-center justify-between gap-3 mb-2">
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-lg">Why fusion-orm</h3>
+                <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" aria-hidden="true">arrow_forward</span>
+              </header>
+              <div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">The engine, the API, and when to choose it.</p>
+              </div>
+            </a>
+
+            <!-- COMPONENT: card-interactive -->
+            <a href="https://fusion-orm.cokicollinji.workers.dev/docs/api-reference/chainable-methods" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group block p-6 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change h-full">
+              <header class="flex items-center justify-between gap-3 mb-2">
+                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" data-design-text-token="title-lg">API reference</h3>
+                <span class="material-symbols-outlined text-[18px] text-light-outline dark:text-dark-outline group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change" aria-hidden="true">arrow_forward</span>
+              </header>
+              <div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Every chainable, finisher, config field, and sentinel.</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface py-gutter-lg px-page-margin">
+      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">fusion-orm</span>
+          <span class="font-code text-code-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="code-sm">github.com/kiplagatcollins/fusion-orm</span>
+        </div>
+        <div class="flex items-center gap-gutter-lg">
+          <a href="https://pkg.go.dev/github.com/kiplagatcollins/fusion-orm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="body-sm">pkg.go.dev</a>
+          <a href="https://github.com/kiplagatcollins/fusion-orm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary" data-design-text-token="body-sm">GitHub</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        dialect: 'postgres',
+        clauses: {
+          where: true,
+          order: true,
+          limit: true,
+          preload: false
+        }
+      };
+
+      const goOutput = document.getElementById('go-output');
+      const sqlOutput = document.getElementById('sql-output');
+      const dialectBadge = document.getElementById('dialect-badge');
+      const dialectSummary = document.getElementById('dialect-summary');
+      const roundtripSummary = document.getElementById('roundtrip-summary');
+
+      function renderWorkbench() {
+        const goLines = ['db.Model(&User{}).'];
+        if (state.clauses.where) goLines.push('    Where("age > ?", 18).');
+        if (state.clauses.order) goLines.push('    Order("id DESC").');
+        if (state.clauses.limit) goLines.push('    Limit(5).');
+        if (state.clauses.preload) goLines.push('    Preload("Orders").');
+        goLines.push('    Find(&users)');
+        goOutput.textContent = goLines.join('\n');
+
+        const isPg = state.dialect === 'postgres';
+        const tblUsers = isPg ? '"users"' : '`users`';
+        const tblOrders = isPg ? '"orders"' : '`orders`';
+        const param = isPg ? '$1' : '?';
+
+        const sqlLines = [`SELECT * FROM ${tblUsers}`];
+        if (state.clauses.where) sqlLines.push(`WHERE age > ${param}`);
+        if (state.clauses.order) sqlLines.push('ORDER BY id DESC');
+        if (state.clauses.limit) sqlLines.push('LIMIT 5');
+
+        if (state.clauses.preload) {
+          const inList = isPg ? '$1, $2, $3, $4, $5' : '?, ?, ?, ?, ?';
+          sqlLines.push('');
+          sqlLines.push('-- batched relation preload');
+          sqlLines.push(`SELECT * FROM ${tblOrders}`);
+          sqlLines.push(`WHERE user_id IN (${inList})`);
+        }
+
+        sqlOutput.textContent = sqlLines.join('\n');
+
+        const placeholderText = isPg ? '$n placeholders' : '? placeholders';
+        dialectBadge.textContent = placeholderText;
+        dialectSummary.textContent = `${state.dialect} · ${placeholderText}`;
+        roundtripSummary.textContent = state.clauses.preload
+          ? '2 round-trips · no N+1'
+          : '1 round-trip · what you chain is what runs';
+      }
+
+      document.querySelectorAll('.clause-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const clause = btn.dataset.clause;
+          const active = !state.clauses[clause];
+          state.clauses[clause] = active;
+          btn.setAttribute('aria-pressed', String(active));
+
+          if (active) {
+            btn.className = 'clause-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-code text-code-sm border border-light-primary dark:border-dark-primary transition-colors duration-state-change ease-state-change';
+          } else {
+            btn.className = 'clause-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant font-code text-code-sm border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change';
+          }
+          renderWorkbench();
+        });
+      });
+
+      document.querySelectorAll('.dialect-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.dialect = btn.dataset.dialect;
+          document.querySelectorAll('.dialect-btn').forEach((b) => {
+            const isSelected = b.dataset.dialect === state.dialect;
+            b.setAttribute('aria-pressed', String(isSelected));
+            b.className = isSelected
+              ? 'dialect-btn px-3 py-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest text-light-on-surface dark:text-dark-on-surface font-code text-code-sm shadow-sm transition-colors duration-state-change ease-state-change'
+              : 'dialect-btn px-3 py-1 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-code text-code-sm transition-colors duration-state-change ease-state-change';
+          });
+          renderWorkbench();
+        });
+      });
+
+      // Copy install command
+      const copyBtn = document.getElementById('copy-install-btn');
+      const copyIcon = document.getElementById('copy-icon');
+      const copyLabel = document.getElementById('copy-label');
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('go get github.com/kiplagatcollins/fusion-orm').catch(() => {});
+        }
+        copyIcon.textContent = 'check';
+        copyLabel.textContent = 'Copied';
+        setTimeout(() => {
+          copyIcon.textContent = 'content_copy';
+          copyLabel.textContent = 'Copy';
+        }, 1600);
+      });
+
+      // Theme toggle (light/dark)
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      themeToggle.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+        try {
+          localStorage.setItem('fusion-orm-theme', isDark ? 'dark' : 'light');
+        } catch (_) {}
+      });
+
+      // Keyboard shortcut Cmd/Ctrl+K for search
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          const input = document.getElementById('doc-search-input');
+          if (input) input.focus();
+        }
+      });
+
+      renderWorkbench();
+    })();
+  </script>
+
+
+</body></html>

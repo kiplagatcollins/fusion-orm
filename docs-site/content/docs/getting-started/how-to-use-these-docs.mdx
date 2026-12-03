@@ -1,0 +1,120 @@
+---
+title: How to use these docs
+description: A short guide to the layout, the example format, and the fastest path from "I just installed it" to "I found the method I need".
+---
+
+These docs are built to be read in two modes: **front to back** when you are
+learning the library, and **looked up** when you already know what you want.
+This page explains both, plus how to read the examples correctly.
+
+## The 10-minute path
+
+If you only read three pages, read these in order:
+
+1. [Quick start](/docs/getting-started/quick-start) — open a database,
+   migrate a model, create a row, read it back.
+2. [Defining models](/docs/models/defining-models) — how a struct becomes a
+   table, and the `fusion:"..."` tags.
+3. [Querying records](/docs/crud/query) — `Find`, `First`, conditions, and
+   batching.
+
+Then skim [Advanced query](/docs/querying/advanced-query) so you know what
+the chain can and cannot express.
+
+## How the sidebar is organized
+
+The sections follow the order you meet the library in practice:
+
+| Section | Read it when you… |
+| --- | --- |
+| **Getting Started** | are installing, connecting, or running a first query |
+| **Guides** | want a task-shaped walkthrough (pagination, security, migrating from gorm/bun) |
+| **Core Concepts** | need to understand `*DB`, chaining, `Statement`, sessions |
+| **Models** | are defining structs, tags, keys, or naming |
+| **Querying** | are building `WHERE`/`ORDER`/`LIMIT`, scopes, or raw clauses |
+| **CRUD** | are creating, updating, deleting, or aggregating |
+| **Associations** | are wiring relations, preloads, joins, or the association API |
+| **Tutorials** | need transactions, errors, hooks, logs, or migrations |
+| **Advanced** | are writing a dialect or want the internal architecture |
+| **Reference** | want the exhaustive method/field/error tables |
+
+The **API Reference** at the end is the lookup surface: every chainable,
+finisher, `Config` field, clause type, and sentinel. Start there when you
+know the name of the thing you need.
+
+## How to read an example
+
+Most code samples are followed by the SQL they produce, with a tab per
+dialect:
+
+```go
+db.Model(&User{}).Where("age > ?", 18).Order("id").Limit(5).Find(&users)
+```
+
+```sql tab="SQLite" tab-group="dialect"
+SELECT * FROM "users" WHERE age > 18 ORDER BY id LIMIT 5
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+SELECT * FROM "users" WHERE age > 18 ORDER BY id LIMIT 5
+```
+
+A few things to keep in mind:
+
+- **The SQL is what the builder renders**, not a hand-written approximation.
+  In `ToSQL` output, values are shown inline for readability; on the wire,
+  PostgreSQL uses `$1`, `$2`, … placeholders and values are bound.
+- **`{/* src: file:line */}`** comments name the source the snippet came
+  from. Follow them into the repository when you want the full context.
+- **Code fences are runnable shapes**, not complete programs. A page usually
+  assumes a `db *fusion.DB` and a model struct defined nearby; the
+  [starter example](/docs/guides/examples) is the complete, single-file
+  version.
+- **Callouts marked “warn”** flag a real difference or footgun — for example
+  where a GORM idiom does not map, or where a value is not validated.
+- **Numbers in matches** (`src: finisher_api.go:81`) are line-stable at the
+  time of writing; treat them as a pointer, not a contract.
+
+## Conventions used throughout
+
+- Chain methods return a **new** `*DB`; they never mutate the receiver.
+  Assign the result if you want to keep the chain.
+- Finishers report through **`Error` and `RowsAffected`**. Check `.Error`
+  once at the end, or pass a context with `WithContext`.
+- Every branchable failure is a **sentinel**: compare with `errors.Is`,
+  never by string. See [Error handling](/docs/errors).
+- Models are configured with the **`fusion:"..."` tag**, not a separate
+  schema object. See [Tag reference](/docs/models/tag-reference).
+- The docs prefer **explicit columns** over `SELECT *` in examples so the
+  intent is visible.
+
+## When the docs don't cover what you need
+
+Some GORM features have no equivalent here. Rather than hide that, the docs
+say so and show the closest supported shape:
+
+- [Comparison](/docs/guides/comparison) — the idiom-by-idiom gap table.
+- [Advanced query → Not expressible](/docs/querying/advanced-query) — the
+  same boundary next to runnable examples.
+- [GROUP BY & HAVING](/docs/querying/group-by-having) — the raw-SQL path
+  while `Group`/`Having` do not exist.
+- [Migrating from gorm](/docs/guides/migrating-from-gorm) — a mapping for
+  readers porting existing code.
+
+If a page says an API is missing, trust it: a drift guard
+(`docs-site/scripts/check-api.mjs`) fails the build when the docs mention a
+call that does not exist in the exported surface.
+
+## Where to go next
+
+<Cards>
+  <Card href="/docs/getting-started/quick-start" title="Quick start">
+    The shortest working program.
+  </Card>
+  <Card href="/docs/guides/quick-reference" title="Quick reference">
+    One source-verified snippet per common task.
+  </Card>
+  <Card href="/docs/api-reference" title="API reference">
+    The exhaustive lookup tables.
+  </Card>
+</Cards>
