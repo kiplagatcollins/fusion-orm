@@ -25,9 +25,10 @@ if err := db.Find(&empty, "name = ?", "nobody").Error; err != nil || len(empty) 
 ```
 
 `dest` is normally a pointer to a slice of structs; a pointer to a map also
-works for two-column key → value scans (see
-[Count, Pluck & Scan](/docs/crud/aggregation)). When `Model` is unset, the
-model is inferred from `dest`.
+works for two-column key → value scans, but only with `Model` set — a map
+cannot supply table metadata, so `Table`-only map destinations are rejected
+(see [Count, Pluck & Scan](/docs/crud/aggregation)). When `Model` is unset,
+the model is inferred from a struct `dest`.
 
 ## First, Take, Last
 

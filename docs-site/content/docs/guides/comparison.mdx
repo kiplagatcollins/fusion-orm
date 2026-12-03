@@ -44,6 +44,33 @@ inheritance patterns. fusion-orm ships none of these — see
 list.
 </Callout>
 
+### GORM idiom → fusion-orm
+
+For a reader coming from GORM's Advanced Query page, this is the
+idiom-by-idiom mapping. Names in the left column are written without call
+syntax where fusion-orm has no equivalent method.
+
+| GORM idiom | fusion-orm |
+| --- | --- |
+| Find into a smaller struct ("smart select") | ✅ explicit `Select` + a DTO destination — the destination does not drive the column list |
+| `Omit` / field allow-list | ⚠️ `Select` plus tag permissions (`->`, `<-`, `-`) |
+| `Not` | ⚠️ write the negated predicate as a string |
+| `Raw` then `Scan` | ⚠️ `Exec` for writes; `Row`/`Rows` or the `DB()` pool for reads |
+| `Group` / `Having` | ❌ not implemented — see [GROUP BY & HAVING](/docs/querying/group-by-having) |
+| Subquery object, `FROM` subquery, table alias | ❌ raw SQL through the pool |
+| `IN` with a slice argument | ❌ one `?` per element, or a raw tuple list |
+| Named arguments (`sql.Named`) | ❌ positional `?` only |
+| SQL-expression update values (`gorm.Expr`) | ❌ not supported; use `Exec` for SQL arithmetic |
+| Optimizer / index hints | ❌ not supported |
+| `Find` into a row map | ⚠️ struct DTO, or a two-column name→value map with `Model` set |
+| `ScanRows` | ⚠️ `Rows` then `rows.Scan` |
+| Locking strengths (`FOR SHARE`, `NOWAIT`) | ⚠️ `FOR UPDATE` only |
+| `Preload` all associations | ⚠️ enumerate each relation name |
+| Migrator breadth (drop/rename table, indexes, views, constraints) | ⚠️ `AutoMigrate` + table/column operations only |
+
+See [Advanced query](/docs/querying/advanced-query) for runnable examples of
+the ⚠️ rows.
+
 ## fusion-orm vs bun
 
 | Row | fusion-orm | bun |

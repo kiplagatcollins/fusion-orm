@@ -1,25 +1,26 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
-import { Bricolage_Grotesque, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { Hanken_Grotesk, Outfit, Red_Hat_Mono } from 'next/font/google';
 import type { Metadata } from 'next';
 
-const bricolage = Bricolage_Grotesque({
+const outfit = Outfit({
   subsets: ['latin'],
-  variable: '--font-bricolage',
+  weight: ['600', '700'],
+  variable: '--font-outfit',
   display: 'swap',
 });
 
-const plexSans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-plex-sans',
-  display: 'swap',
-});
-
-const plexMono = IBM_Plex_Mono({
+const hanken = Hanken_Grotesk({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
-  variable: '--font-plex-mono',
+  variable: '--font-hanken',
+  display: 'swap',
+});
+
+const redHatMono = Red_Hat_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-red-hat-mono',
   display: 'swap',
 });
 
@@ -37,7 +38,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${plexSans.variable} ${plexMono.variable}`}
+      className={`${outfit.variable} ${hanken.variable} ${redHatMono.variable}`}
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen font-sans">

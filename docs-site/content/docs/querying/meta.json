@@ -1,4 +1,4 @@
 {
   "title": "Querying",
-  "pages": ["index", "conditions", "order-limit-offset", "select-distinct", "scopes", "clauses", "raw-sql", "group-by-having"]
+  "pages": ["index", "conditions", "order-limit-offset", "select-distinct", "scopes", "clauses", "advanced-query", "raw-sql", "group-by-having"]
 }

@@ -155,6 +155,37 @@ UPDATE "crud_users" SET "age" = $1, "email" = $2,
 	"updated_at" = $3 WHERE name = $4
 ```
 
+## Returning modified rows
+
+`clause.Returning` adds a `RETURNING` list to the `UPDATE`, gated on the
+dialect's `Returning` feature flag:
+
+```go
+db.Model(&crudUser{}).
+	Clauses(clause.Returning{Columns: []string{"id", "updated_at"}}).
+	Where("id = ?", 1).
+	Update("name", "ada")
+```
+
+```sql tab="SQLite" tab-group="dialect"
+UPDATE "crud_users" SET "name" = 'ada',
+	"updated_at" = '2026-11-28 10:00:00+00:00'
+WHERE id = 1 RETURNING "id", "updated_at"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+UPDATE "crud_users" SET "name" = $1, "updated_at" = $2
+WHERE id = $3 RETURNING "id", "updated_at"
+```
+
+`Update` bumps `updated_at` like any other update; use `UpdateColumn` if you
+do not want the timestamp in the statement.
+
+An empty `clause.Returning{}` renders nothing — name the columns
+explicitly. On a dialect without `feature.Returning` the clause is likewise
+a no-op: the update still runs, just without returned rows. See
+[Advanced query](/docs/querying/advanced-query) for the read side.
+
 ## Next
 
 <Cards>

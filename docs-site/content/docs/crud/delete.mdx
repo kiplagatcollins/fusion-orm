@@ -137,6 +137,30 @@ association step removes dependent rows and junction entries before the
 root delete — see
 [association callbacks](/docs/relations/association-callbacks).
 
+## Returning deleted rows
+
+`clause.Returning` adds `RETURNING` to the `DELETE`, gated on the dialect's
+`Returning` feature flag:
+
+```go
+db.Model(&crudUser{}).
+	Clauses(clause.Returning{Columns: []string{"id"}}).
+	Where("id = ?", 1).
+	Delete(nil)
+```
+
+```sql tab="SQLite" tab-group="dialect"
+DELETE FROM "crud_users" WHERE id = 1 RETURNING "id"
+```
+
+```sql tab="PostgreSQL" tab-group="dialect"
+DELETE FROM "crud_users" WHERE id = $1 RETURNING "id"
+```
+
+Name the columns explicitly — an empty `clause.Returning{}` renders nothing.
+On a dialect without the flag the clause is a no-op. See
+[Advanced query](/docs/querying/advanced-query) for more.
+
 ## Next
 
 <Cards>
