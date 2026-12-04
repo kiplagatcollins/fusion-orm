@@ -25,18 +25,20 @@ for (const f of walk(contentDir)) {
   const rel = relative(contentDir, f).replace(/\.mdx$/, '');
   const parts = rel.split('/');
   if (parts[parts.length - 1] === 'index') parts.pop();
-  urls.add('/docs/' + parts.join('/'));
+  urls.add(('/docs/' + parts.join('/')).replace(/\/$/, ''));
 }
 
 const problems = [];
-const linkRe = /\((\/docs\/[A-Za-z0-9\-/_]*)[)#]?/g;
+// Match Markdown links (](...)) and JSX href attributes. Fumadocs serves
+// index.mdx at the folder URL, so links ending in /index are dead.
+const linkRe = /(?:\]\(|href=")(\/docs\/[A-Za-z0-9\-/_]*)[)#"]?/g;
 for (const f of walk(contentDir)) {
   if (!f.endsWith('.mdx')) continue;
   const text = readFileSync(f, 'utf8');
   const rel = relative(contentDir, f);
   let m;
   while ((m = linkRe.exec(text)) !== null) {
-    let target = m[1].replace(/\/$/, '');
+    const target = m[1].replace(/\/$/, '');
     if (!urls.has(target)) problems.push(`${rel}: dead link ${m[1]}`);
   }
 }
