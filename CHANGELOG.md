@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Six new dialects** alongside SQLite and PostgreSQL:
+- **Five new dialects** alongside SQLite and PostgreSQL:
   - `dialect/mysql` — go-sql-driver/mysql, backtick quoting, MySQL
     backslash-aware string/JSON escaping, `0x...` byte literals,
     `ON DUPLICATE KEY UPDATE`, `INSERT IGNORE`, `information_schema`
