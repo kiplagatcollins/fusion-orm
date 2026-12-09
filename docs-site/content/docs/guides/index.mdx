@@ -146,10 +146,10 @@ plain `database/sql` may serve you better:
 
 And the honest limits, stated plainly:
 
-- **Dialect scope is SQLite + PostgreSQL.** No MySQL or MSSQL dialect ships
+- **Dialect scope is the seven shipped dialects.** SQLite, PostgreSQL,
+  MySQL, TiDB, SQL Server, GaussDB, and Oracle ship; ClickHouse does not
   today. The feature-flag design means adding one is mostly flags plus
-  identifier quoting ([Dialects](/docs/dialects)), but no such dialect
-  exists in this repository — don't wait for it.
+  identifier quoting ([Dialects](/docs/dialects)).
 - **No `Group()`/`Having()` chainables.** Grouped aggregation is done with
   `Select` aggregates + `Scan` ([the honest write-up](/docs/querying/group-by-having)).
 - Destructive `AutoMigrate` diffs require opt-in, and metadata-based

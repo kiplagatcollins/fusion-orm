@@ -10,16 +10,33 @@ it supports, and — optionally — translates driver errors onto fusion's
 sentinels. Everything upstream of `database/sql` is dialect-agnostic;
 everything dialect-specific lives behind this interface.
 
-Two dialects ship in-tree:
+Seven dialects ship in-tree:
 
 - **SQLite** — `sqlite.Open(dsn)`, pure Go via `modernc.org/sqlite`
   (registered as driver `"sqlite"`).
 - **PostgreSQL** — `postgres.Open(dsn)`, via the `pgx/v5` stdlib adapter
   (registered as driver `"pgx"`).
+- **MySQL** — `mysql.Open(dsn)`, via `go-sql-driver/mysql`
+  (registered as driver `"mysql"`).
+- **TiDB** — `tidb.Open(dsn)`, MySQL wire-compatible.
+- **SQL Server** — `sqlserver.Open(dsn)`, via `microsoft/go-mssqldb`
+  (registered as driver `"sqlserver"`).
+- **GaussDB** — `gaussdb.Open(dsn)`, PostgreSQL-compatible via the
+  openGauss connector.
+- **Oracle** — `oracle.Open(dsn)`, pure Go via `sijms/go-ora/v2`
+  (registered as driver `"oracle"`).
 
 Drivers are supplied by the caller's module: importing the dialect package
 is what registers the driver, and `Initialize` simply calls
 `sql.Open(driverName, dsn)`.
+
+The dialects differ in quoting (`"` vs `` ` `` vs `[]`), placeholders
+(`?`, `$n`, `:n`), and the SQL they can emit. MySQL-family upserts render
+`ON DUPLICATE KEY UPDATE`/`INSERT IGNORE`; SQL Server and Oracle paginate
+with `OFFSET ... FETCH`; SQL Server adds an `ORDER BY (SELECT NULL)`
+fallback when paginating without an explicit order. Oracle and SQL Server
+have no standard `RELEASE SAVEPOINT`, so nested transactions report an
+unsupported-feature error unless `DisableNestedTransaction` is set.
 
 ## The Dialector interface
 
@@ -55,20 +72,23 @@ type Dialector interface {
 }
 ```
 
-`Name()` returns one of the two constants:
+`Name()` returns one of the shipped constants:
 
-{/* src: dialect/dialect.go:28-33 */}
 ```go
 const (
-	// SQLite is the pure-Go SQLite dialect.
-	SQLite Name = "sqlite"
-	// Postgres is the PostgreSQL dialect.
-	Postgres Name = "postgres"
+	SQLite    Name = "sqlite"
+	Postgres  Name = "postgres"
+	MySQL     Name = "mysql"
+	TiDB      Name = "tidb"
+	SQLServer Name = "sqlserver"
+	GaussDB   Name = "gaussdb"
+	Oracle    Name = "oracle"
 )
 ```
 
-The placeholder styles diverge exactly where you would expect — SQLite
-renders `?`, PostgreSQL renders `$n`:
+The placeholder styles diverge exactly where you would expect — SQLite and
+MySQL render `?`, PostgreSQL and GaussDB render `$n`, and Oracle renders
+`:n`:
 
 {/* src: dialect/base.go:157-166 */}
 ```go
@@ -100,6 +120,13 @@ type ErrorTranslator interface {
 	Translate(err error) error
 }
 ```
+
+A second optional extension, `CatalogQueries`, supplies the catalog
+introspection statements the migrator runs (`TableExistsQuery`,
+`ColumnsQuery`). Each query takes the table name and uses the dialect's own
+placeholder style, so MySQL, SQL Server, and Oracle can describe their
+catalogs without the migrator hard-coding PostgreSQL's `current_schema()`
+and `$1`.
 
 ## BaseDialect: shared appenders with security guards
 

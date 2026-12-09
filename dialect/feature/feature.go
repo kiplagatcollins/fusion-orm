@@ -133,6 +133,25 @@ const (
 	// non-constant defaults such as CURRENT_TIMESTAMP or function calls.
 	// SQLite rejects such defaults outside CREATE TABLE.
 	AddColumnNonConstantDefault
+
+	// Type-mapping families used by the migrator to pick native column
+	// types. At most one family is set per dialect; none means the portable
+	// SQLite-flavoured defaults.
+
+	// MySQLTypes selects MySQL-native type names (TINYINT, DOUBLE, JSON,
+	// DATETIME, ...).
+	MySQLTypes
+	// MSSQLTypes selects SQL Server-native type names (BIT, FLOAT,
+	// VARBINARY(MAX), NVARCHAR(MAX), DATETIME2, ...).
+	MSSQLTypes
+	// OracleTypes selects Oracle-native type names (NUMBER, BINARY_DOUBLE,
+	// BLOB, CLOB, TIMESTAMP, VARCHAR2, ...).
+	OracleTypes
+
+	// OffsetFetchOrderBy emits an ORDER BY (SELECT NULL) fallback when a
+	// paginated query has no explicit ordering. SQL Server requires an
+	// ORDER BY clause for OFFSET ... FETCH; Oracle does not.
+	OffsetFetchOrderBy
 )
 
 // Has reports whether all bits of flag are present in f.
@@ -239,6 +258,10 @@ var ordered = []entry{
 	{AutoIncrementClause, "AutoIncrementClause"},
 	{AlterColumnType, "AlterColumnType"},
 	{AddColumnNonConstantDefault, "AddColumnNonConstantDefault"},
+	{MySQLTypes, "MySQLTypes"},
+	{MSSQLTypes, "MSSQLTypes"},
+	{OracleTypes, "OracleTypes"},
+	{OffsetFetchOrderBy, "OffsetFetchOrderBy"},
 }
 
 var flag2str = func() map[Feature]string {

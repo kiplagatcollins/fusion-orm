@@ -13,7 +13,7 @@ Cross-reference: [`DESIGN.md`](DESIGN.md) for architecture and milestones.
 
 1. **Sentinel errors + `ErrorTranslator`** — `ErrRecordNotFound`, `ErrMissingWhereClause`, `ErrDuplicatedKey`, …; dialector translates driver errors.
 2. **Logger** — `logger.Interface` (`Info/Warn/Error/Trace`), `SlowThreshold`, `ParameterizedQueries`, slog adapter.
-3. **Dialect layer** — `Dialector` interface + feature bitflags (bun's `feature.Feature` model), shared `BaseDialect` appenders (string/JSON/time, NUL-byte rejection, line-comment injection guard), SQLite + Postgres.
+3. **Dialect layer** — `Dialector` interface + feature bitflags (bun's `feature.Feature` model), shared `BaseDialect` appenders (string/JSON/time, NUL-byte rejection, line-comment injection guard), SQLite + Postgres, plus MySQL/TiDB, SQL Server, GaussDB, and Oracle.
 4. **`Config` / `Open` / `DB` / `Session`** — copy-on-write chaining, `getInstance()` clone semantics, `WithContext`, `Debug`, `DryRun`, `ToSQL`, `Use(plugin)`.
 5. **Transactions** — panic-safe `Transaction()`, nested via savepoints, `Begin/Commit/Rollback/SavePoint/RollbackTo`.
 6. **Schema reflection** — cached per-type parsing, tag parser for `fusion:"..."` (gorm-like keys), naming strategy (`Namer` + `Tabler`), precompiled per-field appenders/scanners (bun's perf trick), hook-presence detection, relation metadata.
@@ -41,7 +41,7 @@ Cross-reference: [`DESIGN.md`](DESIGN.md) for architecture and milestones.
 - **bun has it, gorm doesn't:** feature-flag dialect system; dbfixture (YAML fixtures); read/write replica resolver (`bunexp`); pgdriver extras (COPY FROM, LISTEN/NOTIFY); bundled custom wire-protocol drivers.
 - **gorm has it, bun doesn't:** `FirstOrInit/FirstOrCreate`, `Scopes`, `Association` API; LRU prepared-stmt cache; error translation mode; `Gen` codegen (out of scope for now).
 - **Both, differently (fusion must pick):** paging semantics — bun keeps explicit `Limit/Offset`, gorm wraps via clauses; fusion resolves this by keeping explicit paging on the chain API.
-- **Consciously skipped:** bun's `unsafe` zero-copy helpers (only if benchmarks demand them), gorm's separate driver modules (we bundle two dialects), plugin ecosystems (via `QueryHook`/`Plugin` seams instead).
+- **Consciously skipped:** bun's `unsafe` zero-copy helpers (only if benchmarks demand them), gorm's separate driver modules (dialects ship as separate packages in this module), plugin ecosystems (via `QueryHook`/`Plugin` seams instead).
 
 ## Known quality gaps (from references, don't inherit)
 

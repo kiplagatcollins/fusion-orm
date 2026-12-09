@@ -1,6 +1,10 @@
 package clause
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/kiplagatcollins/fusion-orm/dialect/feature"
+)
 
 // Select renders SELECT [DISTINCT] columns.
 type Select struct {
@@ -117,7 +121,28 @@ func (o OrderBy) Build(b Builder) {
 	}
 }
 
-// Limit renders LIMIT n.
+// writeOffsetFetch renders "OFFSET n ROWS [FETCH NEXT m ROWS ONLY]". SQL
+// Server requires an ORDER BY for OFFSET/FETCH, so a deterministic-looking
+// fallback is emitted when the statement has no explicit ordering.
+func writeOffsetFetch(b Builder, offset, limit int, hasLimit bool) {
+	if b.Dialector().Features().Has(feature.OffsetFetchOrderBy) {
+		if o, ok := lookupClause(b, "order").(OrderBy); !ok || len(o.Columns) == 0 {
+			b.WriteString("ORDER BY (SELECT NULL) ")
+		}
+	}
+	b.WriteString("OFFSET ")
+	b.AddVar(offset)
+	b.WriteString(" ROWS")
+	if hasLimit {
+		b.WriteString(" FETCH NEXT ")
+		b.AddVar(limit)
+		b.WriteString(" ROWS ONLY")
+	}
+}
+
+// Limit renders LIMIT n, or the OFFSET ... FETCH form on dialects that use
+// it. When an Offset clause is also present, Offset renders the combined row
+// limiter so the keywords stay in order.
 type Limit struct {
 	N int
 }
@@ -130,11 +155,19 @@ func (l Limit) Build(b Builder) {
 	if l.N < 0 {
 		return
 	}
+	if b.Dialector().Features().Has(feature.OffsetFetch) {
+		if o, ok := lookupClause(b, "offset").(Offset); ok && o.N > 0 {
+			return
+		}
+		writeOffsetFetch(b, 0, l.N, true)
+		return
+	}
 	b.WriteString("LIMIT ")
 	b.AddVar(l.N)
 }
 
-// Offset renders OFFSET n.
+// Offset renders OFFSET n, or the OFFSET ... FETCH form on dialects that use
+// it.
 type Offset struct {
 	N int
 }
@@ -145,6 +178,14 @@ func (Offset) Name() string { return "offset" }
 // Build implements Interface.
 func (o Offset) Build(b Builder) {
 	if o.N <= 0 {
+		return
+	}
+	if b.Dialector().Features().Has(feature.OffsetFetch) {
+		limit, hasLimit := 0, false
+		if l, ok := lookupClause(b, "limit").(Limit); ok && l.N >= 0 {
+			limit, hasLimit = l.N, true
+		}
+		writeOffsetFetch(b, o.N, limit, hasLimit)
 		return
 	}
 	b.WriteString("OFFSET ")

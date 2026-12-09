@@ -22,7 +22,7 @@ README comparison table (`README.md:109-122`).
 | --- | --- | --- |
 | API style | Fluent chain + SQL-first clauses | Fluent chain + callbacks |
 | Generics facade | `fusion.G[T]` with checked chain and finisher interfaces | `gorm.G[T]` (v1.25+) |
-| Dialects shipped | SQLite, PostgreSQL | SQLite, PostgreSQL, MySQL, MSSQL, ClickHouse |
+| Dialects shipped | SQLite, PostgreSQL, MySQL, TiDB, SQL Server, GaussDB, Oracle | SQLite, PostgreSQL, MySQL, MSSQL, ClickHouse |
 | Batched preload | ✅ one query per relation, nested, apply functions | ✅ `Preload` |
 | Inline relation joins | ✅ `Joins("Profile")` with dotted-column scan | ✅ `Joins` |
 | Association API | ✅ `Find/Append/Replace/Delete/Clear/Count` | ✅ `Association` |
@@ -77,7 +77,7 @@ the ⚠️ rows.
 | --- | --- | --- |
 | API style | Fluent chain + SQL-first clauses | Query builder + hooks |
 | Generics facade | `fusion.G[T]` with checked chain and finisher interfaces | ⚠️ generic model helpers (`bun.NewSelectModel`-style) |
-| Dialects shipped | SQLite, PostgreSQL | SQLite, PostgreSQL, MySQL, MSSQL |
+| Dialects shipped | SQLite, PostgreSQL, MySQL, TiDB, SQL Server, GaussDB, Oracle | SQLite, PostgreSQL, MySQL, MSSQL |
 | Batched preload | ✅ one query per relation (`Preload`) | ✅ `with` relation loading |
 | Inline relation joins | ✅ `Joins("Profile")` with dotted-column scan | ✅ `q.Join` |
 | Association API | ✅ `Find/Append/Replace/Delete/Clear/Count` | ⚠️ relation helpers |
@@ -91,10 +91,9 @@ the ⚠️ rows.
 | License | MIT | MIT |
 
 <Callout type="warn" title="What bun has that fusion-orm does not">
-bun ships MySQL and MSSQL dialects, a fixtures package (`bun/dbfixture`),
-and a standalone expression builder (`NewRaw`) usable apart from a model.
-fusion-orm focuses on SQLite and PostgreSQL only, and builds expressions
-through clauses on a `*DB` chain — see
+bun ships a fixtures package (`bun/dbfixture`) and a standalone expression
+builder (`NewRaw`) usable apart from a model. fusion-orm builds expressions
+through clauses on a `*DB` chain and ships its migrations in-tree — see
 [migrating from bun](/docs/guides/migrating-from-bun).
 </Callout>
 
@@ -102,9 +101,10 @@ through clauses on a `*DB` chain — see
 
 The dialect count matters more than the preload row suggests. fusion-orm's
 query builders branch on a **capability bitset** (`dialect/feature`), not
-on dialect-name strings, which keeps SQLite and PostgreSQL cheap to
-support correctly — but a third dialect means declaring its feature set,
-not just writing a name. That is why the list is short and correct.
+on dialect-name strings, which keeps each dialect cheap to support
+correctly — adding a dialect means declaring its feature set, not just
+writing a name. Every shipped dialect declares exactly the capabilities its
+builders rely on.
 
 ## Row-by-row notes
 
@@ -163,8 +163,9 @@ capabilities read like a table, not a stack of `if` statements:
 - You need **built-in migrations** (`AutoMigrate` plus versioned Go and
   numbered SQL migrations with a lock table) and **built-in prepared
   statements** without third-party plugins.
-- Your databases are **SQLite and/or PostgreSQL** — the two dialects are
-  exhaustively tested, including golden SQL checks in CI.
+- Your databases are among the shipped dialects — SQLite, PostgreSQL,
+  MySQL, TiDB, SQL Server, GaussDB, or Oracle — with golden SQL checks in
+  CI for the shared clause layer.
 - You want every failure branchable through `errors.Is` sentinels, and
   guardrails like the missing-WHERE guard switched on by default.
 

@@ -13,7 +13,15 @@ func (Insert) Name() string { return "insert" }
 
 // Build implements Interface.
 func (i Insert) Build(b Builder) {
-	b.WriteString("INSERT INTO ")
+	// MySQL-style INSERT IGNORE is the DO NOTHING form of an upsert on
+	// dialects without ON CONFLICT.
+	if oc, ok := lookupClause(b, "on_conflict").(OnConflict); ok && oc.DoNothing &&
+		!b.Dialector().Features().Has(feature.InsertOnConflict) &&
+		b.Dialector().Features().Has(feature.InsertIgnore) {
+		b.WriteString("INSERT IGNORE INTO ")
+	} else {
+		b.WriteString("INSERT INTO ")
+	}
 	b.WriteQuoted(i.Table)
 	if len(i.Columns) > 0 {
 		b.WriteString(" (")
@@ -98,6 +106,24 @@ func (OnConflict) Name() string { return "on_conflict" }
 // Build implements Interface.
 func (o OnConflict) Build(b Builder) {
 	if !b.Dialector().Features().Has(feature.InsertOnConflict) {
+		// MySQL-family upserts: DO NOTHING is rendered as INSERT IGNORE by
+		// the Insert clause; DO UPDATE becomes ON DUPLICATE KEY UPDATE.
+		if !b.Dialector().Features().Has(feature.InsertOnDuplicateKey) || o.DoNothing {
+			return
+		}
+		if len(o.UpdateColumns) == 0 {
+			return
+		}
+		b.WriteString("ON DUPLICATE KEY UPDATE ")
+		for i, col := range o.UpdateColumns {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteQuoted(col)
+			b.WriteString(" = VALUES(")
+			b.WriteQuoted(col)
+			b.AppendByte(')')
+		}
 		return
 	}
 	o.writeTarget(b)

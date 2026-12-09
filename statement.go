@@ -298,6 +298,12 @@ func (b *statementBuilder) AddVar(v any) {
 	b.stmt.Vars = append(b.stmt.Vars, v)
 }
 
+// Clause implements clause.ClauseReader so renderers that need sibling
+// clauses (pagination, upsert forms) can inspect the statement.
+func (b *statementBuilder) Clause(name string) clause.Interface {
+	return b.stmt.Clause(name)
+}
+
 // clone returns a deep-enough copy for copy-on-write chaining: SQL/Vars and
 // clause state are copied, Settings entries are replayed into a fresh map,
 // and the pool and context are carried over (a transaction must survive it).

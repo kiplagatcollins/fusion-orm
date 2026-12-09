@@ -5,6 +5,53 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- **Six new dialects** alongside SQLite and PostgreSQL:
+  - `dialect/mysql` — go-sql-driver/mysql, backtick quoting, MySQL
+    backslash-aware string/JSON escaping, `0x...` byte literals,
+    `ON DUPLICATE KEY UPDATE`, `INSERT IGNORE`, `information_schema`
+    introspection, and duplicate/FK/check error translation.
+  - `dialect/tidb` — MySQL-compatible dialect with TiDB's narrower feature
+    set (no `UPDATE`/`DELETE` `ORDER BY ... LIMIT`).
+  - `dialect/sqlserver` — go-mssqldb, `[bracket]` quoting (with `]]`
+    escaping), `OFFSET ... FETCH` pagination with the required
+    `ORDER BY (SELECT NULL)` fallback, `IDENTITY` columns, and error-number
+    translation.
+  - `dialect/gaussdb` — openGauss-connector-go-pq, reusing the PostgreSQL
+    SQL surface and translating libpq SQLSTATE codes.
+  - `dialect/oracle` — sijms/go-ora/v2, `:n` binds, `TIMESTAMP`/`hextoraw`
+    literals, identity columns, `USER_*` catalog introspection, and
+    ORA-code translation.
+- `dialect.CatalogQueries`: an optional dialector interface supplying the
+  catalog introspection queries the migrator needs, so dialects are no
+  longer tied to PostgreSQL's `current_schema()`/`$1` shape.
+- `feature.MySQLTypes`, `feature.MSSQLTypes`, `feature.OracleTypes`, and
+  `feature.OffsetFetchOrderBy` flags.
+- `dialect.AppendBracketIdent` for SQL Server identifiers and
+  `BindVarToColon`/`BindVarToAtP` bind helpers.
+- `Explain` interpolates Oracle-style `:n` placeholders for `ToSQL` output.
+- Env-gated integration coverage for the new drivers
+  (`FUSION_TEST_MYSQL_DSN`, `FUSION_TEST_TIDB_DSN`,
+  `FUSION_TEST_MSSQL_DSN`, `FUSION_TEST_GAUSSDB_DSN`,
+  `FUSION_TEST_ORACLE_DSN`).
+
+### Changed
+
+- The migrator renders migration-table and catalog placeholders through the
+  dialector, maps native column types per dialect family, emits
+  dialect-specific identity syntax, and only adds `IF NOT EXISTS` to
+  `CREATE INDEX` on dialects that support it. The lock table is probed with
+  `HasTable` because Oracle and SQL Server reject `CREATE TABLE IF NOT
+  EXISTS`.
+- `clause.Limit`/`clause.Offset` render `OFFSET ... FETCH` on dialects with
+  `feature.OffsetFetch` (SQL Server, Oracle).
+- `clause.OnConflict` renders `ON DUPLICATE KEY UPDATE ... VALUES(col)` on
+  MySQL-family dialects, and `clause.Insert` renders `INSERT IGNORE` for
+  `DO NOTHING` upserts.
+
 ## [0.4.0] - 2026-11-26
 
 ### Fixed

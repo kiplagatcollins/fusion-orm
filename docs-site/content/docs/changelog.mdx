@@ -10,6 +10,30 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 New releases are also published on
 [GitHub Releases](https://github.com/kiplagatcollins/fusion-orm/releases).
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- **Six new dialects** alongside SQLite and PostgreSQL: `dialect/mysql`
+  (go-sql-driver/mysql), `dialect/tidb` (MySQL-compatible), `dialect/sqlserver`
+  (microsoft/go-mssqldb), `dialect/gaussdb` (openGauss connector), and
+  `dialect/oracle` (sijms/go-ora/v2). See [Dialects](/docs/dialects).
+- `dialect.CatalogQueries` optional interface for catalog introspection, plus
+  `feature.MySQLTypes`, `feature.MSSQLTypes`, `feature.OracleTypes`, and
+  `feature.OffsetFetchOrderBy` flags.
+- `Explain` interpolates Oracle-style `:n` placeholders for `ToSQL` output.
+- Env-gated integration coverage for the new drivers
+  (`FUSION_TEST_MYSQL_DSN`, `FUSION_TEST_TIDB_DSN`, `FUSION_TEST_MSSQL_DSN`,
+  `FUSION_TEST_GAUSSDB_DSN`, `FUSION_TEST_ORACLE_DSN`).
+
+### Changed
+
+- Upserts render `ON DUPLICATE KEY UPDATE`/`INSERT IGNORE` on MySQL-family
+  dialects; pagination renders `OFFSET ... FETCH` on SQL Server and Oracle.
+- The migrator renders placeholders through the dialector, maps native column
+  types per dialect, and probes the lock table with `HasTable` (Oracle and
+  SQL Server reject `CREATE TABLE IF NOT EXISTS`).
+
 ## [0.4.0] - 2026-11-26
 
 ### Fixed

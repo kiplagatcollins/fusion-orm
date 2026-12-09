@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/kiplagatcollins/fusion-orm/dialect"
+	"github.com/kiplagatcollins/fusion-orm/dialect/oracle"
 	"github.com/kiplagatcollins/fusion-orm/dialect/postgres"
 	"github.com/kiplagatcollins/fusion-orm/dialect/sqlite"
 )
@@ -320,5 +321,41 @@ func TestSavepointStatements(t *testing.T) {
 	b = dialect.AppendSavepoint(nil, pg, `we"ird`)
 	if !strings.Contains(string(b), `"we""ird"`) {
 		t.Errorf("AppendSavepoint did not quote name: %q", b)
+	}
+}
+
+func TestExplainColonPlaceholders(t *testing.T) {
+	tests := []struct {
+		name  string
+		query string
+		args  []any
+		want  string
+	}{
+		{
+			name:  "indexed",
+			query: "SELECT * FROM users WHERE id = :1 AND name = :2",
+			args:  []any{1, "bob"},
+			want:  "SELECT * FROM users WHERE id = 1 AND name = 'bob'",
+		},
+		{
+			name:  "double-colon-cast-kept",
+			query: "SELECT x::text FROM t WHERE id = :1",
+			args:  []any{7},
+			want:  "SELECT x::text FROM t WHERE id = 7",
+		},
+		{
+			name:  "missing-index-kept",
+			query: "SELECT :1, :9",
+			args:  []any{"a"},
+			want:  "SELECT 'a', :9",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := dialect.Explain(oracle.Open("x"), tc.query, tc.args...)
+			if got != tc.want {
+				t.Errorf("Explain = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

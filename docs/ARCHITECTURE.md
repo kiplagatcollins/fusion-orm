@@ -28,6 +28,10 @@ fusion-orm is a Go library with a strict layer split: a high-performance dialect
 | Execution | `database/sql` `ConnPool` interface (gorm-compatible) |
 | PostgreSQL | `github.com/jackc/pgx/v5` via stdlib adapter (matches DataPulse choice; lib/pq is maintenance mode) |
 | SQLite | `modernc.org/sqlite` (pure Go, CGO-free) |
+| MySQL / TiDB | `github.com/go-sql-driver/mysql` |
+| SQL Server | `github.com/microsoft/go-mssqldb` |
+| GaussDB | `gitcode.com/opengauss/openGauss-connector-go-pq` |
+| Oracle | `github.com/sijms/go-ora/v2` (pure Go, CGO-free) |
 | Inflection | `gobuffalo/flect` or `jinzhu/inflection` for pluralization |
 | Tests | Go standard library, table-driven; SQLite-backed integration; env-gated PG (`FUSION_TEST_PG_DSN`) |
 | Dependencies | minimal — schema/naming libs only; no framework lock-in |
@@ -54,7 +58,8 @@ fusion-orm/
 │                        #   appender.go, scanner.go
 ├── clause/              # select/from/where/order/limit/insert/values/set/
 │                        #   on_conflict/returning/locking/with/expr
-├── dialect/             # dialect.go (interface + feature flags), sqlite/, postgres/
+├── dialect/             # dialect.go (interface + feature flags), sqlite/, postgres/,
+│                        #   mysql/, tidb/, sqlserver/, gaussdb/, oracle/
 ├── logger/              # logger.Interface + slog adapter
 ├── migrator/            # AutoMigrate + versioned migrations
 ├── internal/            # lru, flag, unsafe-free helpers
@@ -92,10 +97,10 @@ fusion-orm/
 - **Callback pipeline over direct builders** — chaining accumulates clauses; finishers trigger processors. Gets bun's zero-alloc build path with gorm's extensibility (plugins register callbacks, not forks).
 - **Clause registry, not bun-style query structs** — one statement representation, dialect feature flags decide rendering (e.g. `ON CONFLICT` vs `INSERT IGNORE`), no parallel query-type hierarchy.
 - **Precompiled field closures** — `Appender/Scanner` resolved once at table init; scanning/build hot paths are type-dispatched function pointers.
-- **Feature bitflags over per-dialect forks** — `dialect.Feature` bitset (~35 flags: Returning, OnConflict, UpdateLimit, Savepoint, CompositeIn, …) branches rendering; adding MySQL later is flags + quotes.
+- **Feature bitflags over per-dialect forks** — `dialect.Feature` bitset (~35 flags: Returning, OnConflict, UpdateLimit, Savepoint, CompositeIn, …) branches rendering; adding a dialect is flags + quotes.
 - **Field-type clause injection for soft delete** — `DeletedAt` field implements clause interfaces; callbacks never special-case it.
 - **Single error slot with wrapping** — `AddError` keeps the first error as wrap head; `TranslateError` maps driver constraint errors to sentinels (`ErrDuplicatedKey`, `ErrForeignKeyViolated`).
-- **pgx/v5 + modernc.org/sqlite** — align with DataPulse for driver knowledge reuse; both actively maintained, CGO-free.
+- **pgx/v5, modernc.org/sqlite, go-ora/v2** — use pure-Go/battle-tested drivers where possible; every dialect is a separate package so unused drivers are not pulled into the build.
 
 ## 8. Error Handling
 
@@ -135,7 +140,7 @@ go vet ./... && golangci-lint run            # before finishing
 - Composite-`IN` relation loading falls back to OR-equation batches where a dialect lacks it (`feature.CompositeIn`).
 - Prepared-stmt cache purges on `driver.ErrBadConn`; LRU bounded (`PrepareStmtMaxSize`, TTL).
 - Metadata/diff-based `AutoMigrate` assumes single-writer DDL; destructive diffs (drop column) require opt-in.
-- Oracle-style quirks (uppercasing, ROWNUM) are out of scope until an Oracle dialect is declared.
+- Oracle uses quoted identifiers (so generated names preserve their case) and `OFFSET ... FETCH` rather than `ROWNUM`; Oracle and SQL Server nested transactions report unsupported because they lack standard `RELEASE SAVEPOINT`.
 
 ## 12. Extension Points
 

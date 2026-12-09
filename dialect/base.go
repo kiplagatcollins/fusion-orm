@@ -154,7 +154,7 @@ func (BaseDialect) AppendJSON(b []byte, jsonb []byte) []byte {
 	return b
 }
 
-// BindVarToQuestion appends "?" regardless of index (SQLite style).
+// BindVarToQuestion appends "?" regardless of index (SQLite/MySQL style).
 func (BaseDialect) BindVarToQuestion(b []byte, _ int) []byte {
 	return append(b, '?')
 }
@@ -162,5 +162,17 @@ func (BaseDialect) BindVarToQuestion(b []byte, _ int) []byte {
 // BindVarToDollar appends "$n" (PostgreSQL style).
 func (BaseDialect) BindVarToDollar(b []byte, index int) []byte {
 	b = append(b, '$')
+	return AppendUint64(b, uint64(index))
+}
+
+// BindVarToColon appends ":n" (Oracle style).
+func (BaseDialect) BindVarToColon(b []byte, index int) []byte {
+	b = append(b, ':')
+	return AppendUint64(b, uint64(index))
+}
+
+// BindVarToAtP appends "@pN" (SQL Server style).
+func (BaseDialect) BindVarToAtP(b []byte, index int) []byte {
+	b = append(b, '@', 'p')
 	return AppendUint64(b, uint64(index))
 }

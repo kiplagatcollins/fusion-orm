@@ -1,6 +1,6 @@
 ---
 title: Feature flags
-description: The feature.Feature bitset — every flag the library defines, grouped by category, and the exact sets SQLite and PostgreSQL declare.
+description: The feature.Feature bitset — every flag the library defines, grouped by category, and the exact sets each shipped dialect declares.
 ---
 
 Dialect capabilities are **bit flags**, not name strings. The `feature`
@@ -94,6 +94,10 @@ Every flag defined in the package, with its one-line meaning:
 | Migrator/catalog | `AutoIncrementClause` | Requires the `AUTOINCREMENT` keyword after `PRIMARY KEY` |
 | Migrator/catalog | `AlterColumnType` | `ALTER COLUMN ... TYPE` statements |
 | Migrator/catalog | `AddColumnNonConstantDefault` | `ALTER TABLE ADD COLUMN` with non-constant defaults (`CURRENT_TIMESTAMP`, function calls) |
+| Migrator/catalog | `MySQLTypes` | MySQL-native type names: `BOOLEAN`, `BIGINT`, `DOUBLE`, `BLOB`, `JSON`, `DATETIME(6)` |
+| Migrator/catalog | `MSSQLTypes` | SQL Server-native type names: `BIT`, `FLOAT`, `VARBINARY(MAX)`, `NVARCHAR(MAX)`, `DATETIME2` |
+| Migrator/catalog | `OracleTypes` | Oracle-native type names: `NUMBER`, `BINARY_DOUBLE`, `BLOB`, `CLOB`, `TIMESTAMP` |
+| Pagination | `OffsetFetchOrderBy` | Emit `ORDER BY (SELECT NULL)` when paginating without an explicit order (SQL Server requires it) |
 
 The last group's flags exist because migrators introspect the catalog
 differently per engine and some DDL loopholes are engine-specific — SQLite
@@ -180,12 +184,44 @@ func (d *Dialector) Features() feature.Feature {
 `OffsetFetch`, `ValuesRow`, and the MySQL-style `UPDATE ... ORDER BY ...
 LIMIT` family.
 
+### MySQL and TiDB
+
+MySQL declares `CTE`, `WithValues`, `InsertOnDuplicateKey`, `InsertIgnore`,
+`TableNotExists`, `SelectExists`, `AutoIncrement`, `CompositeIn`,
+`RowValues`, `FKDefaultOnAction`, `Savepoint`, `InformationSchema`, and
+`MySQLTypes`. TiDB reuses that baseline minus `UpdateOrderLimit` and
+`DeleteOrderLimit`, which it does not support. Neither declares
+`Returning`/`InsertReturning`.
+
+### SQL Server
+
+SQL Server declares `CTE`, `WithValues`, `OffsetFetch`,
+`OffsetFetchOrderBy`, `SelectExists`, `Identity`, `TableIdentity`,
+`FKDefaultOnAction`, `InformationSchema`, and `MSSQLTypes`. It does not
+declare `Savepoint` (T-SQL uses `SAVE TRANSACTION`, not the standard
+statements), `Returning`, or the MySQL-style upsert flags.
+
+### GaussDB
+
+GaussDB reuses PostgreSQL's feature set (including `Returning`,
+`InsertReturning`, `DollarPlaceholder`, and `InformationSchema`) because it
+is PostgreSQL wire- and SQL-compatible; its error translator reads libpq
+SQLSTATE codes.
+
+### Oracle
+
+Oracle declares `CTE`, `OffsetFetch`, `SelectExists`, `CompositeIn`,
+`GeneratedIdentity`, `FKDefaultOnAction`, and `OracleTypes`. It does not
+declare `InformationSchema` (introspection uses `USER_TABLES` /
+`USER_TAB_COLUMNS` through `CatalogQueries`), `Returning`, or `Savepoint`
+(Oracle has no `RELEASE SAVEPOINT`).
+
 <Callout type="info" title="Shared core, divergent edges">
-Both dialects share 16 flags — CTEs, `RETURNING`, `ON CONFLICT`, alias
-support, exists, composite predicates, savepoints. When a capability
-differs (upsert syntax, placeholder style, introspection), the flag set is
-what tells the builders — check the tables above before reaching for a
-feature in raw `Clauses` work.
+All dialects share a core of CTEs, `SelectExists`, composite predicates,
+and quoting through `QuoteTo`. When a capability differs (upsert syntax,
+placeholder style, introspection), the flag set is what tells the builders
+— check the tables above before reaching for a feature in raw `Clauses`
+work.
 </Callout>
 
 ## When a flag is missing
@@ -227,7 +263,7 @@ Branch with `errors.Is(err, fusion.ErrUnsupportedFeature)` and, if needed,
     The `Dialector` interface and the appenders behind SQL rendering.
   </Card>
   <Card href="/docs/crud/upsert" title="Upserts & OnConflict">
-    A feature-gated builder in action across both dialects.
+    A feature-gated builder in action across dialects.
   </Card>
   <Card href="/docs/core-concepts/config" title="Config">
     Where the dialector plugs into `fusion.Open`.

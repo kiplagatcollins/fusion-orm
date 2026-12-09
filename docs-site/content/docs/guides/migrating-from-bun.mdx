@@ -290,7 +290,7 @@ context plus the ORM handle — the runner supplies the context.
 | bun feature | Status in fusion-orm |
 | --- | --- |
 | `bun/dbfixture` fixtures package | Not implemented |
-| MySQL / MSSQL dialects | Not shipped — SQLite and PostgreSQL only |
+| MySQL / MSSQL dialects | Shipped — plus TiDB, GaussDB, and Oracle |
 | `NewRaw`-style standalone expression builder | Not implemented; raw SQL goes through `Exec`/`Row`/`Rows`/`Scan` on a `*DB` |
 | bun's `With` CTE builder on the select query | Not implemented as a chainable; CTEs go through `clause.With{CTEName, Subquery}` via `Clauses` (`clause/query.go:170-188`) |
 

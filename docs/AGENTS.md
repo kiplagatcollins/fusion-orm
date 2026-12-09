@@ -15,7 +15,7 @@ Guidelines for AI coding agents working on this project.
 
 - **Language:** Go 1.22+ (generics required)
 - **Execution:** `database/sql` `ConnPool` interface
-- **Drivers:** `github.com/jackc/pgx/v5` (stdlib adapter), `modernc.org/sqlite` (pure Go)
+- **Drivers:** `github.com/jackc/pgx/v5` (stdlib adapter), `modernc.org/sqlite` (pure Go), `github.com/go-sql-driver/mysql` (MySQL/TiDB), `github.com/microsoft/go-mssqldb`, `gitcode.com/opengauss/openGauss-connector-go-pq`, `github.com/sijms/go-ora/v2`
 - **Naming:** `jinzhu/inflection` or `gobuffalo/flect` for pluralization
 - **Test runner:** Go standard library, table-driven tests
 

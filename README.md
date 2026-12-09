@@ -2,7 +2,7 @@
 
 A Go ORM that pairs a SQL-first query engine with a fluent chaining API, a
 callback pipeline, and first-class generics. Built on `database/sql`; ships
-with pure-Go SQLite and pgx/v5 PostgreSQL dialects.
+dialects for SQLite, PostgreSQL, MySQL, TiDB, SQL Server, GaussDB, and Oracle.
 
 ```sh
 go get github.com/kiplagatcollins/fusion-orm
@@ -55,6 +55,31 @@ func main() {
 ```
 
 More runnable flows live in [`example_test.go`](example_test.go).
+
+## Dialects
+
+Each dialect is a separate package that registers its own `database/sql`
+driver. Import the one you use and pass its `Open` to `fusion.Open`.
+
+| Database | Package | Driver | Notes |
+|---|---|---|---|
+| SQLite | `dialect/sqlite` | `modernc.org/sqlite` (pure Go) | `?` binds, `RETURNING`, savepoints, `PRAGMA` introspection |
+| PostgreSQL | `dialect/postgres` | `pgx/v5` stdlib | `$n` binds, `RETURNING`, `ON CONFLICT`, savepoints |
+| MySQL | `dialect/mysql` | `go-sql-driver/mysql` | backtick quoting, `ON DUPLICATE KEY UPDATE` / `INSERT IGNORE`, no `RETURNING` |
+| TiDB | `dialect/tidb` | `go-sql-driver/mysql` | MySQL-compatible; reuses the MySQL dialect |
+| SQL Server | `dialect/sqlserver` | `microsoft/go-mssqldb` | `[bracket]` quoting, `OFFSET ... FETCH`, `IDENTITY`; no upsert/savepoints |
+| GaussDB | `dialect/gaussdb` | openGauss connector | PostgreSQL-compatible; `$n` binds, `RETURNING` |
+| Oracle | `dialect/oracle` | `sijms/go-ora/v2` (pure Go) | `:n` binds, `OFFSET ... FETCH`, identity columns; no `RETURNING`/savepoints |
+
+DSNs are passed through to the underlying driver (for example
+`user:pass@tcp(host:3306)/db` for MySQL or
+`sqlserver://user:pass@host?database=db` for SQL Server). MySQL DSNs are
+normalized to `parseTime=true` so `time.Time` scans work.
+
+Capabilities are declared as feature bits, so unsupported operations fail
+with a clear `unsupported feature` error instead of emitting invalid SQL.
+Oracle and SQL Server reject standard `RELEASE SAVEPOINT`, so nested
+transactions require `DisableNestedTransaction` (or an explicit transaction).
 
 ## Features
 
@@ -110,7 +135,7 @@ Indicative positioning; see each project's documentation for its current API.
 |---|---|---|---|
 | API style | fluent chain + SQL-first clauses | query builder + hooks | fluent chain + callbacks |
 | Generics facade | `fusion.G[T]` with checked interfaces | generic ` bun.NewSelectModel` helpers | `gorm.G[T]` (v1.25+) |
-| Dialects shipped | SQLite, PostgreSQL | SQLite, PostgreSQL, MySQL, MSSQL | SQLite, PostgreSQL, MySQL, MSSQL, ClickHouse |
+| Dialects shipped | SQLite, PostgreSQL, MySQL, TiDB, SQL Server, GaussDB, Oracle | SQLite, PostgreSQL, MySQL, MSSQL | SQLite, PostgreSQL, MySQL, MSSQL, ClickHouse |
 | Batched preload | yes, one query per relation | yes (`with`) | yes (`Preload`) |
 | Inline relation joins | `Joins("Profile")`, dotted-column scan | `q.Join` | `Joins` |
 | Association API | `Find/Append/Replace/Delete/Clear/Count` | relation helpers | `Association` |

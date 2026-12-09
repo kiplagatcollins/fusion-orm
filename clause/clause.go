@@ -24,6 +24,22 @@ type Builder interface {
 	Dialector() dialect.Dialector
 }
 
+// ClauseReader is implemented by builders that can look up sibling clauses
+// already registered on the statement. Renderers type-assert it optionally,
+// so third-party Builder implementations stay source-compatible.
+type ClauseReader interface {
+	Clause(name string) Interface
+}
+
+// lookupClause returns the named sibling clause, or nil when the builder
+// cannot introspect its statement.
+func lookupClause(b Builder, name string) Interface {
+	if r, ok := b.(ClauseReader); ok {
+		return r.Clause(name)
+	}
+	return nil
+}
+
 // Expression is a SQL fragment with positional ? placeholders and vars.
 type Expression struct {
 	SQL  string

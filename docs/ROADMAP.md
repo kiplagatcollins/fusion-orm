@@ -8,7 +8,7 @@ Phases below are the milestone detail with acceptance criteria.
 
 1. **Sentinel errors** — `ErrRecordNotFound`, `ErrMissingWhereClause`, `ErrDuplicatedKey`, `ErrForeignKeyViolated`, `ErrCheckConstraintViolated`, `ErrInvalidValue`, `ErrUnsupportedFeature`, `ErrDryRunModeUnsupported`; `AddError` wrap-chain semantics.
 2. **Logger** — `logger.Interface` (`Info/Warn/Error/Trace`), levels, `SlowThreshold`, `ParameterizedQueries`, slog adapter, gorm-parity trace format.
-3. **Dialect layer** — `Dialector` interface, `feature.Feature` bitflags (~35 flags), `BaseDialect` appenders (string/bytes/JSON/time with NUL-byte rejection + line-comment guard), identifier quoting, `dialect/sqlite`, `dialect/postgres`.
+3. **Dialect layer** — `Dialector` interface, `feature.Feature` bitflags (~35 flags), `BaseDialect` appenders (string/bytes/JSON/time with NUL-byte rejection + line-comment guard), identifier quoting, `dialect/sqlite`, `dialect/postgres`, `dialect/mysql`, `dialect/tidb`, `dialect/sqlserver`, `dialect/gaussdb`, `dialect/oracle`.
 4. **Session layer** — `Config`, `Open`, `DB` (`Error/RowsAffected/Statement`), copy-on-write `getInstance()`, `Session/WithContext/Debug/ToSQL/Use(plugin)`.
 5. **Transactions** — panic-safe `Transaction()`, savepoint-based nesting, `Begin/Commit/Rollback/SavePoint/RollbackTo`.
 
@@ -53,7 +53,7 @@ Phases below are the milestone detail with acceptance criteria.
 25. **Soft delete** — `DeletedAt` clause injection (DELETE→UPDATE rewrite), `Unscoped`, custom zero value.
 26. **Prepared statements** — LRU+TTL cache, `ErrBadConn` purge, tx-aware wrapper.
 27. **Error translation** — dialector constraint mapping, `TranslateError` mode.
-28. **Migrations** — `AutoMigrate` (inspect→diff→ALTER) for sqlite/pg; versioned Go/SQL migrations with lock table.
+28. **Migrations** — `AutoMigrate` (inspect→diff→ALTER) for every shipped dialect; versioned Go/SQL migrations with lock table.
 29. **Observability hook** — `QueryHook` interface + slog hook; `QueryEvent` fields documented.
 
 **Acceptance:** generics parity tests, soft-delete round-trip, migration up/down + diff tests on both dialects.

@@ -30,6 +30,16 @@ const (
 	SQLite Name = "sqlite"
 	// Postgres is the PostgreSQL dialect.
 	Postgres Name = "postgres"
+	// MySQL is the MySQL dialect.
+	MySQL Name = "mysql"
+	// TiDB is the TiDB dialect (MySQL wire-compatible).
+	TiDB Name = "tidb"
+	// SQLServer is the Microsoft SQL Server dialect.
+	SQLServer Name = "sqlserver"
+	// GaussDB is the GaussDB/openGauss dialect (PostgreSQL wire-compatible).
+	GaussDB Name = "gaussdb"
+	// Oracle is the Oracle Database dialect.
+	Oracle Name = "oracle"
 )
 
 // Dialector is implemented by each supported database dialect.
@@ -74,6 +84,19 @@ type Dialector interface {
 // Enabled via Config.TranslateError.
 type ErrorTranslator interface {
 	Translate(err error) error
+}
+
+// CatalogQueries is an optional Dialector capability providing the catalog
+// introspection statements used by the migrator. Each query takes one bind
+// argument (the table name) and uses the dialect's own placeholder style, so
+// the migrator can render and execute it without knowing the dialect.
+type CatalogQueries interface {
+	// TableExistsQuery returns a query that yields a boolean indicating
+	// whether the named table exists.
+	TableExistsQuery() string
+	// ColumnsQuery returns a query yielding (column_name, data_type,
+	// is_nullable) ordered by ordinal position.
+	ColumnsQuery() string
 }
 
 // AppendSavepoint appends "SAVEPOINT <name>" with the name quoted through
@@ -150,6 +173,22 @@ func Explain(d Dialector, query string, vars ...any) string {
 				}
 			}
 			b = append(b, '$')
+		case ':':
+			// Oracle-style ":n" binds. A doubled colon is a cast (::) and
+			// must pass through untouched.
+			j := i + 1
+			for j < len(query) && query[j] >= '0' && query[j] <= '9' {
+				j++
+			}
+			if j > i+1 {
+				idx, err := strconv.Atoi(query[i+1 : j])
+				if err == nil && idx >= 1 && idx <= len(vars) {
+					b = appendValue(d, b, vars[idx-1])
+					i = j - 1
+					continue
+				}
+			}
+			b = append(b, ':')
 		default:
 			b = append(b, c)
 		}

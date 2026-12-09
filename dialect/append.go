@@ -74,6 +74,48 @@ func guardLineComment(b []byte, negative bool) []byte {
 	return b
 }
 
+// AppendBracketIdent appends a possibly dotted identifier using asymmetric
+// bracket quoting ("[name]"), as SQL Server expects. "]" is doubled, "*"
+// passes through unquoted, and dotted segments are quoted independently.
+func AppendBracketIdent(b []byte, name string) []byte {
+	if name == "" {
+		return append(b, '[', ']')
+	}
+	var quoted bool
+loop:
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		switch c {
+		case '*':
+			if !quoted {
+				b = append(b, '*')
+				continue loop
+			}
+		case '.':
+			if quoted {
+				b = append(b, ']')
+				quoted = false
+			}
+			b = append(b, '.')
+			continue loop
+		}
+
+		if !quoted {
+			b = append(b, '[')
+			quoted = true
+		}
+		if c == ']' {
+			b = append(b, ']', ']')
+		} else {
+			b = append(b, c)
+		}
+	}
+	if quoted {
+		b = append(b, ']')
+	}
+	return b
+}
+
 // AppendIdent appends a possibly dotted identifier with each segment quoted.
 // "*" passes through unquoted (SELECT *), as does a bare trailing ".*";
 // the empty identifier renders as the empty quoted name.

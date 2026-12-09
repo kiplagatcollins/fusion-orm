@@ -108,36 +108,51 @@ func missingFeature(flag feature.Feature) error {
 	return fmt.Errorf("%w: %s", ErrUnsupportedFeature, flag.Name())
 }
 
+// bindVar renders the dialect placeholder for the 1-based index.
+func (m *Migrator) bindVar(index int) string {
+	return string(m.dialector.BindVarTo(nil, index))
+}
+
+// placeholders renders a comma-separated placeholder list for count binds.
+func (m *Migrator) placeholders(count int) string {
+	b := make([]byte, 0, count*3)
+	for i := 1; i <= count; i++ {
+		if i > 1 {
+			b = append(b, ", "...)
+		}
+		b = m.dialector.BindVarTo(b, i)
+	}
+	return string(b)
+}
+
 func (m *Migrator) sqlType(field *schema.Field) string {
 	if field.SQLType != "" {
 		return m.mappedSQLType(field.SQLType)
 	}
-	pgTypes := m.has(feature.PostgreSQLTypes)
-	switch field.DataType {
+	switch {
+	case m.has(feature.PostgreSQLTypes):
+		return pgSQLType(field.DataType)
+	case m.has(feature.MySQLTypes):
+		return mysqlSQLType(field.DataType)
+	case m.has(feature.MSSQLTypes):
+		return mssqlSQLType(field.DataType)
+	case m.has(feature.OracleTypes):
+		return oracleSQLType(field.DataType)
+	}
+	return portableSQLType(field.DataType)
+}
+
+func portableSQLType(dt schema.DataType) string {
+	switch dt {
 	case schema.DataTypeBool:
-		if pgTypes {
-			return "BOOLEAN"
-		}
 		return "INTEGER"
 	case schema.DataTypeInt, schema.DataTypeUint:
-		if pgTypes {
-			return "BIGINT"
-		}
 		return "INTEGER"
 	case schema.DataTypeFloat:
-		if pgTypes {
-			return "DOUBLE PRECISION"
-		}
 		return "REAL"
 	case schema.DataTypeBytes:
-		if pgTypes {
-			return "BYTEA"
-		}
 		return "BLOB"
-	case schema.DataTypeJSON:
-		if pgTypes {
-			return "JSONB"
-		}
+	case schema.DataTypeJSON, schema.DataTypeString, schema.DataTypeInterface:
 		return "TEXT"
 	case schema.DataTypeTime:
 		return "TIMESTAMP"
@@ -146,12 +161,93 @@ func (m *Migrator) sqlType(field *schema.Field) string {
 	}
 }
 
+func pgSQLType(dt schema.DataType) string {
+	switch dt {
+	case schema.DataTypeBool:
+		return "BOOLEAN"
+	case schema.DataTypeInt, schema.DataTypeUint:
+		return "BIGINT"
+	case schema.DataTypeFloat:
+		return "DOUBLE PRECISION"
+	case schema.DataTypeBytes:
+		return "BYTEA"
+	case schema.DataTypeJSON:
+		return "JSONB"
+	case schema.DataTypeTime:
+		return "TIMESTAMP"
+	default:
+		return "TEXT"
+	}
+}
+
+func mysqlSQLType(dt schema.DataType) string {
+	switch dt {
+	case schema.DataTypeBool:
+		return "BOOLEAN"
+	case schema.DataTypeInt, schema.DataTypeUint:
+		return "BIGINT"
+	case schema.DataTypeFloat:
+		return "DOUBLE"
+	case schema.DataTypeBytes:
+		return "BLOB"
+	case schema.DataTypeJSON:
+		return "JSON"
+	case schema.DataTypeTime:
+		return "DATETIME(6)"
+	default:
+		return "TEXT"
+	}
+}
+
+func mssqlSQLType(dt schema.DataType) string {
+	switch dt {
+	case schema.DataTypeBool:
+		return "BIT"
+	case schema.DataTypeInt, schema.DataTypeUint:
+		return "BIGINT"
+	case schema.DataTypeFloat:
+		return "FLOAT"
+	case schema.DataTypeBytes:
+		return "VARBINARY(MAX)"
+	case schema.DataTypeJSON, schema.DataTypeString, schema.DataTypeInterface:
+		return "NVARCHAR(MAX)"
+	case schema.DataTypeTime:
+		return "DATETIME2"
+	default:
+		return "NVARCHAR(MAX)"
+	}
+}
+
+func oracleSQLType(dt schema.DataType) string {
+	switch dt {
+	case schema.DataTypeBool:
+		return "NUMBER(1)"
+	case schema.DataTypeInt, schema.DataTypeUint:
+		return "NUMBER(19)"
+	case schema.DataTypeFloat:
+		return "BINARY_DOUBLE"
+	case schema.DataTypeBytes:
+		return "BLOB"
+	case schema.DataTypeJSON, schema.DataTypeString, schema.DataTypeInterface:
+		return "CLOB"
+	case schema.DataTypeTime:
+		return "TIMESTAMP"
+	default:
+		return "CLOB"
+	}
+}
+
 // mappedSQLType translates known portable type aliases per dialect. Only
 // recognized aliases are remapped; everything else passes through verbatim.
 func (m *Migrator) mappedSQLType(sqlType string) string {
 	if strings.EqualFold(strings.TrimSpace(sqlType), "uuid") {
-		if m.has(feature.PostgreSQLTypes) {
+		switch {
+		case m.has(feature.PostgreSQLTypes):
 			return "uuid"
+		case m.has(feature.MySQLTypes), m.has(feature.MSSQLTypes):
+			return "CHAR(36)"
+		case m.has(feature.OracleTypes):
+			return "VARCHAR2(36)"
 		}
 		return "TEXT"
 	}
@@ -175,6 +271,23 @@ func (m *Migrator) columnDefinition(field *schema.Field, inlinePK bool) string {
 		b.WriteString(" DEFAULT ")
 		b.WriteString(field.DefaultValue)
 	}
+	// Auto-increment ordinals differ per dialect: MySQL puts AUTO_INCREMENT
+	// before PRIMARY KEY, SQL Server uses IDENTITY(seed, step), and Oracle
+	// uses an identity clause after the type.
+	if primary && field.AutoIncrement && inlinePK {
+		switch {
+		case m.has(feature.AutoIncrementClause):
+			// SQLite appends AUTOINCREMENT after PRIMARY KEY below.
+		case m.has(feature.SerialColumn):
+			// BIGSERIAL already encodes the sequence.
+		case m.has(feature.AutoIncrement):
+			b.WriteString(" AUTO_INCREMENT")
+		case m.has(feature.Identity):
+			b.WriteString(" IDENTITY(1,1)")
+		case m.has(feature.GeneratedIdentity):
+			b.WriteString(" GENERATED BY DEFAULT AS IDENTITY")
+		}
+	}
 	// Composite primary keys are declared table-level by createTableSQL;
 	// inlining them per column would emit multiple PRIMARY KEY clauses.
 	if primary && (inlinePK || field.AutoIncrement) {
@@ -190,16 +303,25 @@ func (m *Migrator) columnDefinition(field *schema.Field, inlinePK bool) string {
 func (m *Migrator) HasTable(ctx context.Context, name string) (bool, error) {
 	var query string
 	switch {
-	case m.has(feature.InformationSchema):
-		query = `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = $1 AND table_schema = current_schema())`
+	case hasCatalog(m.dialector):
+		query = m.dialector.(dialect.CatalogQueries).TableExistsQuery()
 	case m.has(feature.PragmaTableInfo):
 		query = `SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?)`
+	case m.has(feature.InformationSchema):
+		query = `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = ` +
+			m.bindVar(1) + ` AND table_schema = current_schema())`
 	default:
 		return false, missingFeature(feature.InformationSchema)
 	}
 	var exists bool
 	err := m.db.QueryRowContext(ctx, query, name).Scan(&exists)
 	return exists, err
+}
+
+// hasCatalog reports whether the dialector supplies catalog introspection.
+func hasCatalog(d dialect.Dialector) bool {
+	_, ok := d.(dialect.CatalogQueries)
+	return ok
 }
 
 // CreateTable creates a table for model.
@@ -244,12 +366,7 @@ func (m *Migrator) createIndexes(ctx context.Context, table *schema.Table) error
 			if spec.name == "" {
 				continue
 			}
-			unique := ""
-			if spec.unique {
-				unique = "UNIQUE "
-			}
-			stmt := fmt.Sprintf("CREATE %sINDEX IF NOT EXISTS %s ON %s (%s)",
-				unique, m.quote(spec.name), m.quote(table.Name), m.quote(field.DBName))
+			stmt := m.createIndexSQL(table.Name, field.DBName, spec.name, spec.unique)
 			if _, err := m.db.ExecContext(ctx, stmt); err != nil {
 				return fmt.Errorf("create index %s: %w", spec.name, err)
 			}
@@ -258,11 +375,47 @@ func (m *Migrator) createIndexes(ctx context.Context, table *schema.Table) error
 	return nil
 }
 
+// createIndexSQL renders a CREATE INDEX statement. MySQL rejects the
+// IF NOT EXISTS guard, so it is only emitted for dialects that declare
+// feature.CreateIndexIfNotExists.
+func (m *Migrator) createIndexSQL(table, column, index string, unique bool) string {
+	prefix := ""
+	if unique {
+		prefix = "UNIQUE "
+	}
+	guard := ""
+	if m.has(feature.CreateIndexIfNotExists) {
+		guard = "IF NOT EXISTS "
+	}
+	return fmt.Sprintf("CREATE %sINDEX %s%s ON %s (%s)",
+		prefix, guard, m.quote(index), m.quote(table), m.quote(column))
+}
+
 // ColumnTypes lists the columns of an existing table.
 func (m *Migrator) ColumnTypes(ctx context.Context, name string) ([]Column, error) {
+	if hasCatalog(m.dialector) {
+		query := m.dialector.(dialect.CatalogQueries).ColumnsQuery()
+		rows, err := m.db.QueryContext(ctx, query, name)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		var cols []Column
+		for rows.Next() {
+			var col Column
+			var nullable string
+			if err := rows.Scan(&col.Name, &col.Type, &nullable); err != nil {
+				return nil, err
+			}
+			col.Nullable = nullable == "YES"
+			cols = append(cols, col)
+		}
+		return cols, rows.Err()
+	}
 	if m.has(feature.InformationSchema) {
 		rows, err := m.db.QueryContext(ctx,
-			`SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name = $1 AND table_schema = current_schema() ORDER BY ordinal_position`, name)
+			`SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name = `+
+				m.bindVar(1)+` AND table_schema = current_schema() ORDER BY ordinal_position`, name)
 		if err != nil {
 			return nil, err
 		}
@@ -546,16 +699,22 @@ func typeCompatible(existing, declared string) bool {
 			s = s[:i]
 		}
 		switch s {
-		case "integer", "bigint", "int", "int8", "serial", "bigserial":
+		case "integer", "bigint", "int", "int8", "serial", "bigserial",
+			"tinyint", "smallint", "mediumint", "number", "numeric", "decimal":
 			return "int"
-		case "boolean", "bool":
+		case "boolean", "bool", "bit":
 			return "bool"
-		case "double precision", "float8", "real", "float", "double":
+		case "double precision", "float8", "real", "float", "double",
+			"binary_double", "binary_float":
 			return "float"
-		case "character varying", "varchar", "text", "uuid":
+		case "character varying", "varchar", "varchar2", "nvarchar", "nvarchar2",
+			"text", "ntext", "clob", "char", "nchar", "uuid", "json", "jsonb":
 			return "text"
-		case "timestamp", "timestamp without time zone", "datetime":
+		case "timestamp", "timestamp without time zone", "timestamp with time zone",
+			"datetime", "datetime2", "datetimeoffset":
 			return "time"
+		case "bytea", "blob", "binary", "varbinary", "raw":
+			return "bytes"
 		}
 		return s
 	}
@@ -563,12 +722,30 @@ func typeCompatible(existing, declared string) bool {
 }
 
 func (m *Migrator) ensureLockTable(ctx context.Context) error {
-	stmt := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
-		version BIGINT PRIMARY KEY,
-		name TEXT,
-		applied_at TIMESTAMP
-	)`, m.quote(m.lockTable))
-	_, err := m.db.ExecContext(ctx, stmt)
+	// Oracle and SQL Server reject CREATE TABLE IF NOT EXISTS, so probe the
+	// catalog first rather than relying on DDL guards.
+	exists, err := m.HasTable(ctx, m.lockTable)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	version, name, appliedAt := "BIGINT", "TEXT", "TIMESTAMP"
+	switch {
+	case m.has(feature.OracleTypes):
+		version, name, appliedAt = "NUMBER(19)", "VARCHAR2(255)", "TIMESTAMP"
+	case m.has(feature.MSSQLTypes):
+		version, name, appliedAt = "BIGINT", "NVARCHAR(255)", "DATETIME2"
+	case m.has(feature.MySQLTypes):
+		version, name, appliedAt = "BIGINT", "VARCHAR(255)", "DATETIME(6)"
+	}
+	stmt := fmt.Sprintf(`CREATE TABLE %s (
+		version %s PRIMARY KEY,
+		name %s,
+		applied_at %s
+	)`, m.quote(m.lockTable), version, name, appliedAt)
+	_, err = m.db.ExecContext(ctx, stmt)
 	return err
 }
 
@@ -597,10 +774,8 @@ func (m *Migrator) record(ctx context.Context, migration Migration) error {
 	if !m.markApplied {
 		return nil
 	}
-	stmt := fmt.Sprintf("INSERT INTO %s (version, name, applied_at) VALUES (?, ?, ?)", m.quote(m.lockTable))
-	if m.has(feature.DollarPlaceholder) {
-		stmt = fmt.Sprintf("INSERT INTO %s (version, name, applied_at) VALUES ($1, $2, $3)", m.quote(m.lockTable))
-	}
+	stmt := fmt.Sprintf("INSERT INTO %s (version, name, applied_at) VALUES (%s)",
+		m.quote(m.lockTable), m.placeholders(3))
 	_, err := m.db.ExecContext(ctx, stmt, migration.Version, migration.Name, time.Now().UTC())
 	return err
 }
@@ -609,10 +784,7 @@ func (m *Migrator) forget(ctx context.Context, version int64) error {
 	if !m.markApplied {
 		return nil
 	}
-	stmt := fmt.Sprintf("DELETE FROM %s WHERE version = ?", m.quote(m.lockTable))
-	if m.has(feature.DollarPlaceholder) {
-		stmt = fmt.Sprintf("DELETE FROM %s WHERE version = $1", m.quote(m.lockTable))
-	}
+	stmt := fmt.Sprintf("DELETE FROM %s WHERE version = %s", m.quote(m.lockTable), m.bindVar(1))
 	_, err := m.db.ExecContext(ctx, stmt, version)
 	return err
 }
