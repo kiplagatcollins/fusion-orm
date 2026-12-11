@@ -10,21 +10,20 @@ it supports, and — optionally — translates driver errors onto fusion's
 sentinels. Everything upstream of `database/sql` is dialect-agnostic;
 everything dialect-specific lives behind this interface.
 
-Seven dialects ship in-tree:
+Seven dialects ship in-tree. Each is a package that registers its
+`database/sql` driver; pass `<dialect>.Open(dsn)` to `fusion.Open`. See
+[Connecting](/docs/getting-started/connecting) for a runnable example of
+every dialect.
 
-- **SQLite** — `sqlite.Open(dsn)`, pure Go via `modernc.org/sqlite`
-  (registered as driver `"sqlite"`).
-- **PostgreSQL** — `postgres.Open(dsn)`, via the `pgx/v5` stdlib adapter
-  (registered as driver `"pgx"`).
-- **MySQL** — `mysql.Open(dsn)`, via `go-sql-driver/mysql`
-  (registered as driver `"mysql"`).
-- **TiDB** — `tidb.Open(dsn)`, MySQL wire-compatible.
-- **SQL Server** — `sqlserver.Open(dsn)`, via `microsoft/go-mssqldb`
-  (registered as driver `"sqlserver"`).
-- **GaussDB** — `gaussdb.Open(dsn)`, PostgreSQL-compatible via the
-  openGauss connector.
-- **Oracle** — `oracle.Open(dsn)`, pure Go via `sijms/go-ora/v2`
-  (registered as driver `"oracle"`).
+| Database | Package | Driver | Example DSN |
+| --- | --- | --- | --- |
+| SQLite | `dialect/sqlite` | `modernc.org/sqlite` (pure Go) | `app.db` |
+| PostgreSQL | `dialect/postgres` | `pgx/v5` stdlib | `postgres://user:pass@localhost:5432/app?sslmode=disable` |
+| MySQL | `dialect/mysql` | `go-sql-driver/mysql` | `user:pass@tcp(127.0.0.1:3306)/app` |
+| TiDB | `dialect/tidb` | `go-sql-driver/mysql` | `root@tcp(127.0.0.1:4000)/test` |
+| SQL Server | `dialect/sqlserver` | `microsoft/go-mssqldb` | `sqlserver://user:pass@127.0.0.1:1433?database=app&encrypt=disable` |
+| GaussDB | `dialect/gaussdb` | openGauss connector | `host=127.0.0.1 port=5433 user=gaussdb password=secret dbname=app sslmode=disable` |
+| Oracle | `dialect/oracle` | `sijms/go-ora/v2` (pure Go) | `oracle://user:pass@127.0.0.1:1521/service` |
 
 Drivers are supplied by the caller's module: importing the dialect package
 is what registers the driver, and `Initialize` simply calls

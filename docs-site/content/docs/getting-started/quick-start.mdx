@@ -23,9 +23,10 @@ type User struct {
 
 ## Open and migrate
 
-`Open` takes a `Dialector` — `sqlite.Open(dsn)` or `postgres.Open(dsn)` —
-plus an optional `*fusion.Config`. The migrator inspects the live schema and
-issues the diff.
+`Open` takes a `Dialector` — `<dialect>.Open(dsn)` for any of the seven
+shipped dialects — plus an optional `*fusion.Config`. The migrator inspects
+the live schema and issues the diff. See [Connecting](/docs/getting-started/connecting)
+for a DSN example for each dialect.
 
 {/* src: README.md:32 */}
 ```go
@@ -78,6 +79,18 @@ SELECT * FROM "users" WHERE name = 'Ada'
 ```
 
 ```sql tab="PostgreSQL" tab-group="dialect"
+SELECT * FROM "users" WHERE name = 'Ada'
+```
+
+```sql tab="MySQL / TiDB" tab-group="dialect"
+SELECT * FROM `users` WHERE name = 'Ada'
+```
+
+```sql tab="SQL Server" tab-group="dialect"
+SELECT * FROM [users] WHERE name = 'Ada'
+```
+
+```sql tab="Oracle" tab-group="dialect"
 SELECT * FROM "users" WHERE name = 'Ada'
 ```
 

@@ -71,10 +71,29 @@ driver. Import the one you use and pass its `Open` to `fusion.Open`.
 | GaussDB | `dialect/gaussdb` | openGauss connector | PostgreSQL-compatible; `$n` binds, `RETURNING` |
 | Oracle | `dialect/oracle` | `sijms/go-ora/v2` (pure Go) | `:n` binds, `OFFSET ... FETCH`, identity columns; no `RETURNING`/savepoints |
 
-DSNs are passed through to the underlying driver (for example
-`user:pass@tcp(host:3306)/db` for MySQL or
-`sqlserver://user:pass@host?database=db` for SQL Server). MySQL DSNs are
-normalized to `parseTime=true` so `time.Time` scans work.
+### Connecting
+
+Pass the chosen dialect's `Open` to `fusion.Open`:
+
+```go
+db, err := fusion.Open(mysql.Open("user:pass@tcp(127.0.0.1:3306)/app"))
+```
+
+| Dialect | Example DSN |
+|---|---|
+| SQLite | `app.db` or `:memory:` |
+| PostgreSQL | `postgres://user:pass@localhost:5432/app?sslmode=disable` |
+| MySQL | `user:pass@tcp(127.0.0.1:3306)/app` |
+| TiDB | `root@tcp(127.0.0.1:4000)/test` |
+| SQL Server | `sqlserver://user:pass@127.0.0.1:1433?database=app&encrypt=disable` |
+| GaussDB | `host=127.0.0.1 port=5433 user=gaussdb password=secret dbname=app sslmode=disable` |
+| Oracle | `oracle://user:pass@127.0.0.1:1521/service` |
+
+DSNs are passed through to the underlying driver, so driver-specific options
+(pooling, TLS, timeouts) still apply. MySQL/TiDB DSNs are normalized to
+`parseTime=true` and UTC (unless `loc` is set) so `time.Time` scans work. See
+[Connecting](docs-site/content/docs/getting-started/connecting.mdx) for
+per-dialect notes.
 
 Capabilities are declared as feature bits, so unsupported operations fail
 with a clear `unsupported feature` error instead of emitting invalid SQL.
@@ -87,8 +106,10 @@ transactions require `DisableNestedTransaction` (or an explicit transaction).
   struct and map conditions, `Scopes`, raw `Clauses`, and stable `ToSQL`.
 - **CRUD parity** — `Create/Save/Updates/Delete/First/Take/Last/Find`,
   `FindInBatches`, `FirstOrInit/FirstOrCreate`, `Pluck`, `Row/Rows/Scan`.
-- **Batch inserts** — one statement with `RETURNING` (PG) or `LastInsertID`
-  backfill (SQLite), configurable via `CreateBatchSize`.
+- **Batch inserts** — one multi-row `INSERT` where supported, with generated
+  keys returned via `RETURNING` (SQLite/PostgreSQL/GaussDB), `LastInsertID`
+  (MySQL/TiDB), `OUTPUT` (SQL Server), or `RETURNING ... INTO` (Oracle);
+  configurable via `CreateBatchSize`.
 - **Relations** — `Preload` (batched, nested, apply functions) and inline
   `Joins` for has-one, has-many, belongs-to, many-to-many, and polymorphic
   relations; `Association` API and association callbacks.

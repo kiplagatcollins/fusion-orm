@@ -16,29 +16,35 @@ The module path is `github.com/kiplagatcollins/fusion-orm`. Every package
 you import lives under that path:
 
 - `fusion` — the root package: `Open`, `DB`, `Config`, `Statement`, sentinels.
-- `dialect/sqlite` and `dialect/postgres` — the two shipped dialectors.
+- `dialect/sqlite`, `dialect/postgres`, `dialect/mysql`, `dialect/tidb`,
+  `dialect/sqlserver`, `dialect/gaussdb`, `dialect/oracle` — the seven
+  shipped dialectors.
 - Supporting packages: `clause`, `schema`, `logger`, `migrator`, `dialect/feature`.
 
 ## Dialects and drivers
 
-Two dialects ship in-tree, and each pins its own driver as a module
-dependency — you install nothing extra beyond the module itself:
+Seven dialects ship in-tree. Each pins its own driver as a module dependency,
+so `go get github.com/kiplagatcollins/fusion-orm` pulls every driver in
+transitively — you install nothing extra, and never import a driver directly.
 
-| Dialect | Package | Driver | Version | Notes |
-|---|---|---|---|---|
-| SQLite | `dialect/sqlite` | `modernc.org/sqlite` | v1.62.0 | Pure Go, CGO-free; registers as `"sqlite"` |
-| PostgreSQL | `dialect/postgres` | `github.com/jackc/pgx/v5` | v5.13.0 | Stdlib adapter; registers as `"pgx"` |
+| Dialect | Package | Driver | Registers as |
+|---|---|---|---|
+| SQLite | `dialect/sqlite` | `modernc.org/sqlite` v1.62.0 | `"sqlite"` (pure Go, CGO-free) |
+| PostgreSQL | `dialect/postgres` | `github.com/jackc/pgx/v5` v5.13.0 (stdlib) | `"pgx"` |
+| MySQL | `dialect/mysql` | `github.com/go-sql-driver/mysql` v1.11.0 | `"mysql"` |
+| TiDB | `dialect/tidb` | `github.com/go-sql-driver/mysql` v1.11.0 | `"mysql"` (MySQL-compatible) |
+| SQL Server | `dialect/sqlserver` | `github.com/microsoft/go-mssqldb` v1.12.0 | `"sqlserver"` |
+| GaussDB | `dialect/gaussdb` | `gitcode.com/opengauss/openGauss-connector-go-pq` v1.0.9 | `"opengauss"` |
+| Oracle | `dialect/oracle` | `github.com/sijms/go-ora/v2` v2.9.0 | `"oracle"` (pure Go) |
 
-Both drivers are already required by the module's `go.mod`, so a single
-`go get github.com/kiplagatcollins/fusion-orm` pulls them in transitively.
 You never call the drivers directly — the dialector's `Initialize()` runs
-`sql.Open(driverName, dsn)` for you; you just need the driver on the module
-graph, which importing the dialect package guarantees.
+`sql.Open(driverName, dsn)` for you; importing the dialect package is what
+puts the driver on the module graph and registers it.
 
 <Callout type="info" title="No separate driver install">
-Importing `dialect/sqlite` or `dialect/postgres` is what registers the
-underlying `database/sql` driver (the postgres dialector blank-imports
-`pgx/v5/stdlib` for you). There is no `_ "modernc.org/sqlite"` step.
+Importing a dialect package registers its `database/sql` driver (the
+postgres dialector blank-imports `pgx/v5/stdlib`, the Oracle dialector
+blank-imports `go-ora`). There is no `_ "modernc.org/sqlite"` step.
 </Callout>
 
 ## Minimal imports
@@ -52,14 +58,11 @@ import (
 )
 ```
 
-For PostgreSQL, swap the dialect import:
-
-```go
-import (
-	"github.com/kiplagatcollins/fusion-orm"
-	"github.com/kiplagatcollins/fusion-orm/dialect/postgres"
-)
-```
+Swap the dialect import for the database you use — for example
+`dialect/mysql`, `dialect/postgres`, `dialect/tidb`, `dialect/sqlserver`,
+`dialect/gaussdb`, or `dialect/oracle`. The
+[Connecting](/docs/getting-started/connecting) page lists a runnable DSN for
+every dialect.
 
 ## Where next
 

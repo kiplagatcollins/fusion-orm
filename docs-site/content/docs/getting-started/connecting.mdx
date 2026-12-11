@@ -4,25 +4,64 @@ description: Open a session with fusion.Open, a Dialector, and optional Config o
 ---
 
 `fusion.Open(dialector, opts...)` is the single entry point. It takes a
-`Dialector` — `sqlite.Open(dsn)` or `postgres.Open(dsn)` — plus zero or more
-`Option` values, and returns a root `*DB`.
+`Dialector` — `<dialect>.Open(dsn)` — plus zero or more `Option` values, and
+returns a root `*DB`. Every dialect's `Open` has the same signature:
 
-{/* src: dialect/sqlite/sqlite.go:27 (doc comment) */}
 ```go
-// Open returns a Dialector that will open dsn (a file path, ":memory:", or a
-// modernc DSN such as "file:test.db?_pragma=busy_timeout(5000)").
 func Open(dsn string) dialect.Dialector
 ```
 
-The PostgreSQL dialector has the same shape; its DSN is a URL such as
-`postgres://user:pass@localhost/db` or a keyword/value string.
+Importing the dialect package registers its `database/sql` driver, so there
+is no separate blank import.
 
-{/* src: dialect/postgres/postgres.go:26 (doc comment) */}
+## Connecting to each dialect
+
+| Database | Import | Example DSN |
+| --- | --- | --- |
+| SQLite | `dialect/sqlite` | `app.db`, `:memory:`, or `file:test.db?_pragma=busy_timeout(5000)` |
+| PostgreSQL | `dialect/postgres` | `postgres://user:pass@localhost:5432/app?sslmode=disable` |
+| MySQL | `dialect/mysql` | `user:pass@tcp(127.0.0.1:3306)/app` |
+| TiDB | `dialect/tidb` | `root@tcp(127.0.0.1:4000)/test` |
+| SQL Server | `dialect/sqlserver` | `sqlserver://user:pass@127.0.0.1:1433?database=app&encrypt=disable` |
+| GaussDB | `dialect/gaussdb` | `host=127.0.0.1 port=5433 user=gaussdb password=secret dbname=app sslmode=disable` |
+| Oracle | `dialect/oracle` | `oracle://user:pass@127.0.0.1:1521/service` |
+
 ```go
-// Open returns a Dialector that will open dsn (a URL such as
-// "postgres://user:pass@localhost/db" or a keyword/value string).
-func Open(dsn string) dialect.Dialector
+import (
+	"github.com/kiplagatcollins/fusion-orm"
+	"github.com/kiplagatcollins/fusion-orm/dialect/mysql"
+)
+
+db, err := fusion.Open(mysql.Open("user:pass@tcp(127.0.0.1:3306)/app"))
+if err != nil {
+	panic(err)
+}
 ```
+
+Swap the import and DSN for any other database:
+
+- **SQLite** — a file path, `":memory:"`, or a modernc URL such as
+  `file:test.db?_pragma=busy_timeout(5000)`.
+- **PostgreSQL** — a URL (`postgres://...`) or libpq keyword/value string;
+  `sslmode` defaults are the driver's.
+- **MySQL / TiDB** — the MySQL DSN form. TiDB speaks the MySQL wire protocol
+  (port 4000 by default) and reuses the MySQL driver. fusion rewrites the DSN
+  to `parseTime=true` and defaults the location to UTC (unless the DSN sets
+  `loc`), so `time.Time` values scan correctly.
+- **SQL Server** — a `sqlserver://` URL. The driver needs a database, either
+  via `?database=app` or the login's default. Use `encrypt=disable` for local
+  development only; production should negotiate TLS.
+- **GaussDB / openGauss** — a libpq keyword/value string (or URL). The
+  openGauss connector registers as `"opengauss"`; the dialect reuses the
+  PostgreSQL SQL shape.
+- **Oracle** — a go-ora URL, `oracle://user:pass@host:1521/service`, where
+  `service` is the service name (or SID via the driver's options).
+
+<Callout type="info" title="Advanced options live in the driver">
+The DSN is passed through to the underlying `database/sql` driver. Pool
+sizes, TLS, timeouts, and driver-specific flags go in the DSN (or on the
+`*sql.DB` returned by `db.DB()`); see each driver's documentation.
+</Callout>
 
 ## What Open does, in order
 
