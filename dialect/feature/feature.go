@@ -43,6 +43,13 @@ const (
 
 	// InsertReturning enables INSERT ... RETURNING syntax.
 	InsertReturning
+	// InsertMultiRow enables a single INSERT with multiple
+	// "(...), (...)" value tuples. Oracle requires one INSERT per row.
+	InsertMultiRow
+	// ReturningInto enables Oracle's RETURNING ... INTO :bind syntax, which
+	// returns a generated key through an output parameter instead of a
+	// result set.
+	ReturningInto
 	// InsertTableAlias enables table alias support in INSERT statements.
 	InsertTableAlias
 	// InsertOnConflict enables INSERT ... ON CONFLICT syntax.
@@ -217,6 +224,7 @@ var ordered = []entry{
 	{CTE, "CTE"},
 	{WithValues, "WithValues"},
 	{Returning, "Returning"},
+	{ReturningInto, "ReturningInto"},
 	{Output, "Output"},
 	{DefaultPlaceholder, "DefaultPlaceholder"},
 	{DoubleColonCast, "DoubleColonCast"},
@@ -226,6 +234,7 @@ var ordered = []entry{
 	{OffsetFetch, "OffsetFetch"},
 	{SelectExists, "SelectExists"},
 	{InsertReturning, "InsertReturning"},
+	{InsertMultiRow, "InsertMultiRow"},
 	{InsertTableAlias, "InsertTableAlias"},
 	{InsertOnConflict, "InsertOnConflict"},
 	{InsertOnDuplicateKey, "InsertOnDuplicateKey"},

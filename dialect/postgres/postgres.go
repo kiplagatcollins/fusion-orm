@@ -58,6 +58,7 @@ func (d *Dialector) Features() feature.Feature {
 		feature.WithValues |
 		feature.Returning |
 		feature.InsertReturning |
+		feature.InsertMultiRow |
 		feature.DefaultPlaceholder |
 		feature.DoubleColonCast |
 		feature.InsertTableAlias |

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -232,7 +233,7 @@ func (db *DB) loadM2M(sources []reflect.Value, rel *schema.Relation, entry *prel
 		return
 	}
 	spec := db.m2mSpec(rel)
-	pairs, err := db.queryJoinPairs(spec, keys)
+	pairs, err := db.queryJoinPairs(spec, keys, rel)
 	if err != nil {
 		db.AddError(err)
 		return
@@ -296,7 +297,7 @@ func (db *DB) loadM2M(sources []reflect.Value, rel *schema.Relation, entry *prel
 	assignRelation(sources, rel, rel.Reference, bySource)
 }
 
-func (db *DB) queryJoinPairs(spec joinSpec, keys []any) (map[any][]any, error) {
+func (db *DB) queryJoinPairs(spec joinSpec, keys []any, rel *schema.Relation) (map[any][]any, error) {
 	q := db.Session(&Session{NewDB: true}).getInstance()
 	q.Statement.Table = spec.table
 	q.Statement.AddClause(clause.Select{Columns: []string{spec.fkCol, spec.refCol}})
@@ -317,10 +318,49 @@ func (db *DB) queryJoinPairs(spec joinSpec, keys []any) (map[any][]any, error) {
 		if err := rows.Scan(&source, &target); err != nil {
 			return nil, fmt.Errorf("scan %s: %w", spec.table, err)
 		}
-		sk, tk := relationKey(source), relationKey(target)
+		sk := coerceKey(source, rel.Reference)
+		tk := coerceKey(target, rel.ForeignKey)
 		pairs[sk] = append(pairs[sk], tk)
 	}
 	return pairs, rows.Err()
+}
+
+// coerceKey aligns a driver-scanned join value with the Go type of the
+// referenced primary key. Oracle returns NUMBER as a string, which would
+// otherwise bind against IN lists as text and never match the model's
+// integer keys in the grouping maps.
+func coerceKey(value any, field *schema.Field) any {
+	key := relationKey(value)
+	if field == nil || key == nil {
+		return key
+	}
+	switch field.IndirectType.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		switch v := key.(type) {
+		case int64:
+			return v
+		case float32:
+			return int64(v)
+		case float64:
+			return int64(v)
+		case string:
+			if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil {
+				return n
+			}
+		}
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		switch v := key.(type) {
+		case int64:
+			if v >= 0 {
+				return uint64(v)
+			}
+		case string:
+			if n, err := strconv.ParseUint(strings.TrimSpace(v), 10, 64); err == nil {
+				return n
+			}
+		}
+	}
+	return key
 }
 
 func assignRelation(sources []reflect.Value, rel *schema.Relation, sourceField *schema.Field, grouped map[any][]reflect.Value) {

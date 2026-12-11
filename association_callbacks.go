@@ -213,9 +213,9 @@ func deleteBeforeAssociations(db *DB) {
 				}
 				tx := db.Session(&Session{NewDB: true}).getInstance()
 				tx.Statement.Set("fusion:skip_associations", true)
-				res := tx.Where(column+" = ?", key)
+				res := tx.Where(quoteIdentifier(tx, column)+" = ?", key)
 				if polyType != "" {
-					res = res.Where(polyType+" = ?", rel.PolymorphicValue)
+					res = res.Where(quoteIdentifier(res, polyType)+" = ?", rel.PolymorphicValue)
 				}
 				if err := res.Delete(reflect.New(rel.JoinTable.Type).Interface()).Error; err != nil {
 					db.AddError(err)
@@ -233,7 +233,7 @@ func deleteBeforeAssociations(db *DB) {
 				tx := db.Session(&Session{NewDB: true}).getInstance()
 				tx.Statement.Table = spec.table
 				tx.Statement.AddClause(clause.Delete{Table: spec.table})
-				appendWhere(tx, spec.fkCol+" = ?", key)
+				appendWhere(tx, quoteIdentifier(tx, spec.fkCol)+" = ?", key)
 				tx.Statement.BuildClauses()
 				if err := tx.Exec(string(tx.Statement.SQL), tx.Statement.Vars...).Error; err != nil {
 					db.AddError(err)

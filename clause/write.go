@@ -1,11 +1,18 @@
 package clause
 
-import "github.com/kiplagatcollins/fusion-orm/dialect/feature"
+import (
+	"database/sql"
+
+	"github.com/kiplagatcollins/fusion-orm/dialect/feature"
+)
 
 // Insert renders INSERT INTO table (columns).
 type Insert struct {
 	Table   string
 	Columns []string
+	// Output, when non-empty, renders SQL Server's
+	// "OUTPUT INSERTED.<column>" between the column list and VALUES.
+	Output string
 }
 
 // Name implements Interface.
@@ -32,6 +39,10 @@ func (i Insert) Build(b Builder) {
 			b.WriteQuoted(col)
 		}
 		b.AppendByte(')')
+	}
+	if i.Output != "" {
+		b.WriteString(" OUTPUT INSERTED.")
+		b.WriteQuoted(i.Output)
 	}
 }
 
@@ -168,6 +179,9 @@ func (o OnConflict) writeTarget(b Builder) {
 // Returning renders RETURNING columns on dialects with the feature.
 type Returning struct {
 	Columns []string
+	// Into, when non-nil, renders Oracle's "RETURNING cols INTO :n" form
+	// and binds an output parameter that receives the generated value.
+	Into any
 }
 
 // Name implements Interface.
@@ -175,7 +189,22 @@ func (Returning) Name() string { return "returning" }
 
 // Build implements Interface.
 func (r Returning) Build(b Builder) {
-	if len(r.Columns) == 0 || !b.Dialector().Features().Has(feature.Returning) {
+	if len(r.Columns) == 0 {
+		return
+	}
+	if r.Into != nil {
+		b.WriteString("RETURNING ")
+		for i, col := range r.Columns {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteQuoted(col)
+		}
+		b.WriteString(" INTO ")
+		b.AddVar(sql.Out{Dest: r.Into})
+		return
+	}
+	if !b.Dialector().Features().Has(feature.Returning) {
 		return
 	}
 	b.WriteString("RETURNING ")

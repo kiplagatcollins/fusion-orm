@@ -180,6 +180,13 @@ func pgSQLType(dt schema.DataType) string {
 	}
 }
 
+// defaultStringSize is the length used for plain string columns on dialects
+// whose default string type is a large object. TEXT/CLOB/NVARCHAR(MAX) cannot
+// participate in a unique or regular index (MySQL error 1170, Oracle
+// ORA-02327, SQL Server "max" types), so strings default to a sized type;
+// set an explicit `type:` tag for longer or unlimited text.
+const defaultStringSize = 255
+
 func mysqlSQLType(dt schema.DataType) string {
 	switch dt {
 	case schema.DataTypeBool:
@@ -192,6 +199,8 @@ func mysqlSQLType(dt schema.DataType) string {
 		return "BLOB"
 	case schema.DataTypeJSON:
 		return "JSON"
+	case schema.DataTypeString:
+		return fmt.Sprintf("VARCHAR(%d)", defaultStringSize)
 	case schema.DataTypeTime:
 		return "DATETIME(6)"
 	default:
@@ -209,7 +218,9 @@ func mssqlSQLType(dt schema.DataType) string {
 		return "FLOAT"
 	case schema.DataTypeBytes:
 		return "VARBINARY(MAX)"
-	case schema.DataTypeJSON, schema.DataTypeString, schema.DataTypeInterface:
+	case schema.DataTypeString:
+		return fmt.Sprintf("NVARCHAR(%d)", defaultStringSize)
+	case schema.DataTypeJSON, schema.DataTypeInterface:
 		return "NVARCHAR(MAX)"
 	case schema.DataTypeTime:
 		return "DATETIME2"
@@ -228,7 +239,9 @@ func oracleSQLType(dt schema.DataType) string {
 		return "BINARY_DOUBLE"
 	case schema.DataTypeBytes:
 		return "BLOB"
-	case schema.DataTypeJSON, schema.DataTypeString, schema.DataTypeInterface:
+	case schema.DataTypeString:
+		return fmt.Sprintf("VARCHAR2(%d)", defaultStringSize)
+	case schema.DataTypeJSON, schema.DataTypeInterface:
 		return "CLOB"
 	case schema.DataTypeTime:
 		return "TIMESTAMP"
@@ -251,7 +264,50 @@ func (m *Migrator) mappedSQLType(sqlType string) string {
 		}
 		return "TEXT"
 	}
+	// SQL Server's TIMESTAMP is rowversion (an 8-byte version counter), not a
+	// datetime, and rejects explicit inserts. Soft-delete columns and
+	// explicit `type:TIMESTAMP` tags mean a datetime here.
+	if m.has(feature.MSSQLTypes) && strings.EqualFold(strings.TrimSpace(sqlType), "timestamp") {
+		return "DATETIME2"
+	}
 	return sqlType
+}
+
+// defaultSQL renders a declared default, adjusting MySQL's CURRENT_TIMESTAMP
+// to match a fractional-second column: MySQL rejects
+// "DATETIME(6) DEFAULT CURRENT_TIMESTAMP" (error 1067) but accepts
+// "DEFAULT CURRENT_TIMESTAMP(6)".
+func (m *Migrator) defaultSQL(value, typ string) string {
+	if !m.has(feature.MySQLTypes) {
+		return value
+	}
+	if !strings.EqualFold(strings.TrimSpace(value), "CURRENT_TIMESTAMP") {
+		return value
+	}
+	if n, ok := fractionalPrecision(typ); ok && n > 0 {
+		return fmt.Sprintf("CURRENT_TIMESTAMP(%d)", n)
+	}
+	return value
+}
+
+// fractionalPrecision reports the (n) precision of a DATETIME(n)/TIMESTAMP(n)
+// column type, if present.
+func fractionalPrecision(typ string) (int, bool) {
+	open := strings.IndexByte(typ, '(')
+	end := strings.LastIndexByte(typ, ')')
+	if open < 0 || end != len(typ)-1 || end <= open+1 {
+		return 0, false
+	}
+	switch strings.ToUpper(strings.TrimSpace(typ[:open])) {
+	case "DATETIME", "TIMESTAMP":
+	default:
+		return 0, false
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(typ[open+1 : end]))
+	if err != nil || n < 0 {
+		return 0, false
+	}
+	return n, true
 }
 
 func (m *Migrator) columnDefinition(field *schema.Field, inlinePK bool) string {
@@ -269,7 +325,7 @@ func (m *Migrator) columnDefinition(field *schema.Field, inlinePK bool) string {
 	}
 	if field.DefaultValue != "" {
 		b.WriteString(" DEFAULT ")
-		b.WriteString(field.DefaultValue)
+		b.WriteString(m.defaultSQL(field.DefaultValue, typ))
 	}
 	// Auto-increment ordinals differ per dialect: MySQL puts AUTO_INCREMENT
 	// before PRIMARY KEY, SQL Server uses IDENTITY(seed, step), and Oracle

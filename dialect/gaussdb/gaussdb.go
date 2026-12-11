@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/kiplagatcollins/fusion-orm/dialect"
+	"github.com/kiplagatcollins/fusion-orm/dialect/feature"
 	"github.com/kiplagatcollins/fusion-orm/dialect/postgres"
 
 	pq "gitcode.com/opengauss/openGauss-connector-go-pq"
@@ -25,6 +26,13 @@ type Dialector struct {
 // Open returns a Dialector that will open dsn through the openGauss driver.
 func Open(dsn string) dialect.Dialector {
 	return &Dialector{Dialector: postgres.OpenWith(dsn, driverName, dialect.GaussDB)}
+}
+
+// Features declares GaussDB's capabilities. openGauss does not implement
+// PostgreSQL's ON CONFLICT clause, so the inherited InsertOnConflict flag is
+// removed; claiming it produced a syntax error at runtime.
+func (d *Dialector) Features() feature.Feature {
+	return d.Dialector.Features().Remove(feature.InsertOnConflict)
 }
 
 // Translate maps openGauss/libpq SQLSTATE codes onto the shared sentinels.

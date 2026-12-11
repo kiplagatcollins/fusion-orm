@@ -57,10 +57,10 @@ func TestName(t *testing.T) {
 }
 
 func TestDeclaredFlagCount(t *testing.T) {
-	// The roadmap budgets ~40 flags; guard against accidental drop or
-	// runaway growth of the vocabulary.
-	if n := len(ordered); n < 30 || n > 48 {
-		t.Fatalf("declared flags = %d, want 30..48", n)
+	// Guard against accidental drops or runaway growth of the vocabulary.
+	// Feature is uint64, so 64 is the hard ceiling; keep headroom there.
+	if n := len(ordered); n < 30 || n > 56 {
+		t.Fatalf("declared flags = %d, want 30..56", n)
 	}
 	seen := map[Feature]bool{}
 	for _, e := range ordered {

@@ -5,6 +5,45 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-10
+
+Fixes found by running the behavior suite against live MySQL, MariaDB, TiDB,
+SQL Server, GaussDB, and Oracle servers.
+
+### Fixed
+
+- `Create` now populates autoincrement primary keys on MySQL and TiDB by
+  capturing `LastInsertId`; SQL Server uses `OUTPUT INSERTED.<pk>` and Oracle
+  uses `RETURNING <pk> INTO :n`. The id was previously read from a statement
+  value that was never written, so models came back with a zero key.
+- SQL Server renders `@pN` placeholders (go-mssqldb rejects `?`), including
+  its catalog queries, and `Explain`/`ToSQL` interpolates them.
+- TiDB forwards MySQL's `CatalogQueries`, so `HasTable`/`ColumnTypes` no
+  longer fall back to PostgreSQL's `current_schema()`.
+- GaussDB no longer advertises `InsertOnConflict`; openGauss rejects
+  `ON CONFLICT`, so the capability is skipped instead of emitting invalid
+  SQL.
+- MySQL emits `CURRENT_TIMESTAMP(6)` for a `DATETIME(6)` default, fixing
+  error 1067.
+- Plain strings map to sized `VARCHAR(255)` / `NVARCHAR(255)` /
+  `VARCHAR2(255)` instead of `TEXT` / `NVARCHAR(MAX)` / `CLOB`, so unique
+  indexes can be created (MySQL error 1170, SQL Server max types, Oracle
+  ORA-02327).
+- Oracle emits one `INSERT` per row (no multi-row `VALUES`) and coerces
+  driver-scanned `NUMBER` join keys back to the model's integer type,
+  fixing many-to-many preloads.
+- Internal primary-key conditions and orderings are rendered through the
+  dialect's identifier quoting, so Oracle's quoted lowercase columns match.
+- SQL Server maps a portable `TIMESTAMP` (including soft-delete columns) to
+  `DATETIME2`; `TIMESTAMP` there is rowversion.
+- `backfillFromReturning` checks `rows.Err()`, so errors surfaced during key
+  retrieval are no longer swallowed.
+
+### Added
+
+- `feature.InsertMultiRow` marks dialects that accept multi-row `VALUES`;
+  Oracle falls back to single-row inserts.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

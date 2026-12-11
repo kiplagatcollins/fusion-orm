@@ -56,6 +56,7 @@ func (d *Dialector) Features() feature.Feature {
 		feature.WithValues |
 		feature.InsertOnDuplicateKey |
 		feature.InsertIgnore |
+		feature.InsertMultiRow |
 		feature.TableNotExists |
 		feature.SelectExists |
 		feature.AutoIncrement |

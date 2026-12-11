@@ -252,7 +252,7 @@ func (db *DB) Restore(value any) *DB {
 		if !fv.IsValid() || !fv.CanInterface() {
 			continue
 		}
-		res := tx.Where(pk.DBName+" = ?", fv.Interface()).
+		res := tx.Where(quoteIdentifier(tx, pk.DBName)+" = ?", fv.Interface()).
 			Update(field.DBName, softZeroFor(field))
 		if res.Error != nil {
 			tx.AddError(res.Error)

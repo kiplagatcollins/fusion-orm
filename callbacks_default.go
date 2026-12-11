@@ -166,7 +166,7 @@ func buildQuery(db *DB) {
 		if values, err := modelValues(db.Statement.Model); err == nil && len(values) == 1 {
 			if pk := primaryField(table); pk != nil {
 				if fv := fieldAt(values[0], pk.Index); fv.IsValid() && !pk.IsZero(fv) {
-					db.addCondition(pk.DBName+" = ?", []any{fv.Interface()}, false)
+					db.addCondition(quoteIdentifier(db, pk.DBName)+" = ?", []any{fv.Interface()}, false)
 				}
 			}
 		}
@@ -229,6 +229,16 @@ func (db *DB) execSQL(sql string, vars []any) {
 		if n, raErr := result.RowsAffected(); raErr == nil {
 			db.RowsAffected += n
 		}
+		// Dialects without RETURNING (MySQL, TiDB, SQL Server, Oracle)
+		// expose the generated key only through LastInsertId. Capture it
+		// here; backfillFromLastInsertID reads it back for single-row
+		// inserts. Drivers that do not support it return an error, in which
+		// case any stale value must not be reused.
+		if id, idErr := result.LastInsertId(); idErr == nil {
+			db.Statement.Set("fusion:last_insert_id", id)
+		} else {
+			db.Statement.Delete("fusion:last_insert_id")
+		}
 	}
 }
 
@@ -258,7 +268,10 @@ func insertRows(db *DB) {
 			return
 		}
 	}
-	returning := db.Dialector.Features().Has(feature.InsertReturning)
+	pk := primaryField(table)
+	returning := pk != nil && db.Dialector.Features().Has(feature.InsertReturning)
+	output := pk != nil && db.Dialector.Features().Has(feature.Output)
+	returningInto := pk != nil && db.Dialector.Features().Has(feature.ReturningInto)
 	// Resolve columns to fields once per statement, not once per row.
 	columns := insertColumns(table)
 	fields := make([]*schema.Field, len(columns))
@@ -269,6 +282,10 @@ func insertRows(db *DB) {
 	batch := db.Statement.CreateBatchSize
 	if batch <= 0 || batch > len(values) {
 		batch = len(values)
+	}
+	// Dialects without multi-row VALUES (Oracle) need one INSERT per row.
+	if !db.Dialector.Features().Has(feature.InsertMultiRow) {
+		batch = 1
 	}
 	for start := 0; start < len(values) && db.Error == nil; start += batch {
 		end := min(start+batch, len(values))
@@ -285,20 +302,36 @@ func insertRows(db *DB) {
 			}
 			rows = append(rows, clause.Expression{SQL: ph, Vars: vars})
 		}
-		db.Statement.AddClause(clause.Insert{Table: db.tableName(table), Columns: columns})
+		insert := clause.Insert{Table: db.tableName(table), Columns: columns}
+		if output {
+			insert.Output = pk.DBName
+		}
+		db.Statement.AddClause(insert)
 		db.Statement.AddClause(clause.Values{Rows: rows})
-		if returning {
-			if pk := primaryField(table); pk != nil {
-				db.Statement.AddClause(clause.Returning{Columns: []string{pk.DBName}})
-			}
+		// RETURNING and RETURNING INTO only make sense per row; a batched
+		// statement falls back to a plain INSERT and leaves keys unset.
+		single := len(values[start:end]) == 1
+		var intoID int64
+		switch {
+		case returning:
+			db.Statement.AddClause(clause.Returning{Columns: []string{pk.DBName}})
+		case returningInto && single:
+			db.Statement.AddClause(clause.Returning{Columns: []string{pk.DBName}, Into: &intoID})
 		}
 		db.Statement.BuildClauses()
 		if db.Config.DryRun {
 			continue
 		}
-		if returning {
+		switch {
+		case returning || output:
 			backfillFromReturning(db, values[start:end], table)
-		} else {
+		case returningInto && single:
+			db.execSQL(string(db.Statement.SQL), db.Statement.Vars)
+			if db.Error != nil {
+				break
+			}
+			setPrimaryKeyValue(values[start], pk, reflect.ValueOf(&intoID).Elem())
+		default:
 			db.execSQL(string(db.Statement.SQL), db.Statement.Vars)
 			if db.Error != nil {
 				break
@@ -387,6 +420,10 @@ func backfillFromReturning(db *DB, values []reflect.Value, table *schema.Table) 
 			setPrimaryKeyValue(values[i], pk, reflect.ValueOf(id))
 			i++
 		}
+	}
+	if err := rows.Err(); err != nil {
+		db.AddError(fmt.Errorf("returning id: %w", err))
+		return
 	}
 	db.RowsAffected += int64(i)
 }

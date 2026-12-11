@@ -50,7 +50,7 @@ func TestBracketQuoting(t *testing.T) {
 
 func TestAppenders(t *testing.T) {
 	d := Open("dsn")
-	if got := string(d.BindVarTo(nil, 4)); got != "?" {
+	if got := string(d.BindVarTo(nil, 4)); got != "@p4" {
 		t.Errorf("BindVarTo = %q", got)
 	}
 	if got := string(d.AppendBool(nil, true)); got != "1" {

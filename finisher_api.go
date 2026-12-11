@@ -55,7 +55,7 @@ func (db *DB) Save(value any) *DB {
 		tx := db.getInstance()
 		for i := range values {
 			elem := rv.Index(i).Interface()
-			if cond, vars, ok := pkCondition(table, values[i]); ok {
+			if cond, vars, ok := pkCondition(db, table, values[i]); ok {
 				res := db.Where(cond, vars...).Updates(elem)
 				if res.Error != nil {
 					return res
@@ -70,7 +70,7 @@ func (db *DB) Save(value any) *DB {
 	}
 
 	if len(values) == 1 {
-		if cond, vars, ok := pkCondition(table, values[0]); ok {
+		if cond, vars, ok := pkCondition(db, table, values[0]); ok {
 			return db.Where(cond, vars...).Updates(value)
 		}
 	}
@@ -129,7 +129,7 @@ func (db *DB) firstWithOrder(dest any, direction string, conds ...any) *DB {
 		if pks := pkFields(table); len(pks) > 0 {
 			cols := make([]string, len(pks))
 			for i, pk := range pks {
-				cols[i] = pk.DBName + " " + direction
+				cols[i] = quoteIdentifier(tx, pk.DBName) + " " + direction
 			}
 			tx.Statement.AddClause(clause.OrderBy{Columns: cols})
 		}
@@ -165,7 +165,7 @@ func applyConds(db *DB, conds ...any) *DB {
 				return db
 			}
 			if pk != nil {
-				db.addConditionTo(pk.DBName+" = ?", []any{int64(v)}, false)
+				db.addConditionTo(quoteIdentifier(db, pk.DBName)+" = ?", []any{int64(v)}, false)
 			}
 		case int64:
 			if len(pks) > 1 {
@@ -173,7 +173,7 @@ func applyConds(db *DB, conds ...any) *DB {
 				return db
 			}
 			if pk != nil {
-				db.addConditionTo(pk.DBName+" = ?", []any{v}, false)
+				db.addConditionTo(quoteIdentifier(db, pk.DBName)+" = ?", []any{v}, false)
 			}
 		default:
 			if cond != nil {
@@ -405,7 +405,7 @@ func (db *DB) FindInBatches(dest any, batchSize int, fc func(tx *DB, batch int) 
 	}
 	orderCols := make([]string, len(pks))
 	for i, pk := range pks {
-		orderCols[i] = pk.DBName + " ASC"
+		orderCols[i] = quoteIdentifier(db, pk.DBName) + " ASC"
 	}
 	base := db.getInstance()
 	var last []any
@@ -425,7 +425,7 @@ func (db *DB) FindInBatches(dest any, batchSize int, fc func(tx *DB, batch int) 
 				}
 				batch = batch.Where("("+strings.Join(quoted, ", ")+") > (?, ?)", last...)
 			} else {
-				batch = batch.Where(pks[0].DBName+" > ?", last[0])
+				batch = batch.Where(quoteIdentifier(batch, pks[0].DBName)+" > ?", last[0])
 			}
 		}
 		for _, col := range orderCols {

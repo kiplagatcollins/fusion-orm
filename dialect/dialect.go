@@ -189,6 +189,23 @@ func Explain(d Dialector, query string, vars ...any) string {
 				}
 			}
 			b = append(b, ':')
+		case '@':
+			// SQL Server-style "@pN" binds.
+			if i+2 < len(query) && (query[i+1] == 'p' || query[i+1] == 'P') {
+				j := i + 2
+				for j < len(query) && query[j] >= '0' && query[j] <= '9' {
+					j++
+				}
+				if j > i+2 {
+					idx, err := strconv.Atoi(query[i+2 : j])
+					if err == nil && idx >= 1 && idx <= len(vars) {
+						b = appendValue(d, b, vars[idx-1])
+						i = j - 1
+						continue
+					}
+				}
+			}
+			b = append(b, '@')
 		default:
 			b = append(b, c)
 		}
@@ -198,7 +215,7 @@ func Explain(d Dialector, query string, vars ...any) string {
 
 // needsExplain reports whether query contains any placeholder at all.
 func needsExplain(query string) bool {
-	return strings.ContainsAny(query, "?$")
+	return strings.ContainsAny(query, "?$:@")
 }
 
 // appendValue renders a single bound variable through the dialector.

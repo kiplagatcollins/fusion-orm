@@ -42,6 +42,7 @@ func (d *Dialector) Features() feature.Feature {
 		feature.WithValues |
 		feature.Returning |
 		feature.InsertReturning |
+		feature.InsertMultiRow |
 		feature.InsertTableAlias |
 		feature.UpdateTableAlias |
 		feature.DeleteTableAlias |

@@ -44,6 +44,8 @@ func (d *Dialector) Features() feature.Feature {
 		feature.OffsetFetch |
 		feature.OffsetFetchOrderBy |
 		feature.SelectExists |
+		feature.Output |
+		feature.InsertMultiRow |
 		feature.Identity |
 		feature.TableIdentity |
 		feature.FKDefaultOnAction |
@@ -64,10 +66,10 @@ func (d *Dialector) QuoteTo(b []byte, ident string) []byte {
 	return dialect.AppendBracketIdent(b, ident)
 }
 
-// BindVarTo renders "?". go-mssqldb rewrites positional placeholders to its
-// native @pN form, and "?" keeps Explain/ToSQL interpolation working.
-func (d *Dialector) BindVarTo(b []byte, _ int) []byte {
-	return d.BindVarToQuestion(b, 1)
+// BindVarTo renders "@pN". go-mssqldb does not accept "?" placeholders; its
+// positional parameter syntax is @p1, @p2, ... mapped in argument order.
+func (d *Dialector) BindVarTo(b []byte, index int) []byte {
+	return d.BindVarToAtP(b, index)
 }
 
 // AppendBool renders 1/0; T-SQL has no TRUE/FALSE literals.
@@ -100,12 +102,12 @@ func (d *Dialector) AppendTime(b []byte, tm time.Time) []byte {
 
 // TableExistsQuery implements dialect.CatalogQueries.
 func (d *Dialector) TableExistsQuery() string {
-	return `SELECT CASE WHEN EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = ? AND TABLE_SCHEMA = SCHEMA_NAME()) THEN 1 ELSE 0 END`
+	return `SELECT CASE WHEN EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = @p1 AND TABLE_SCHEMA = SCHEMA_NAME()) THEN 1 ELSE 0 END`
 }
 
 // ColumnsQuery implements dialect.CatalogQueries.
 func (d *Dialector) ColumnsQuery() string {
-	return `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = ? AND TABLE_SCHEMA = SCHEMA_NAME() ORDER BY ORDINAL_POSITION`
+	return `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = @p1 AND TABLE_SCHEMA = SCHEMA_NAME() ORDER BY ORDINAL_POSITION`
 }
 
 // Translate maps SQL Server error numbers onto the shared sentinels.

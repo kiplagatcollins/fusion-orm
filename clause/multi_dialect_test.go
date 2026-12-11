@@ -87,7 +87,7 @@ func TestSQLServerPagination(t *testing.T) {
 	t.Run("limit only", func(t *testing.T) {
 		b := newStackBuilder(sqlserver.Open("dsn")).add(Limit{N: 10})
 		got, vars := b.build()
-		want := "ORDER BY (SELECT NULL) OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"
+		want := "ORDER BY (SELECT NULL) OFFSET @p1 ROWS FETCH NEXT @p2 ROWS ONLY"
 		if got != want {
 			t.Errorf("SQL = %q, want %q", got, want)
 		}
@@ -98,7 +98,7 @@ func TestSQLServerPagination(t *testing.T) {
 	t.Run("limit and offset", func(t *testing.T) {
 		b := newStackBuilder(sqlserver.Open("dsn")).add(Limit{N: 10}, Offset{N: 20})
 		got, vars := b.build()
-		want := "ORDER BY (SELECT NULL) OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"
+		want := "ORDER BY (SELECT NULL) OFFSET @p1 ROWS FETCH NEXT @p2 ROWS ONLY"
 		if got != want {
 			t.Errorf("SQL = %q, want %q", got, want)
 		}
@@ -109,14 +109,14 @@ func TestSQLServerPagination(t *testing.T) {
 	t.Run("no order clause", func(t *testing.T) {
 		b := newStackBuilder(sqlserver.Open("dsn")).add(Limit{N: 5})
 		got, _ := b.build()
-		if got != "ORDER BY (SELECT NULL) OFFSET ? ROWS FETCH NEXT ? ROWS ONLY" {
+		if got != "ORDER BY (SELECT NULL) OFFSET @p1 ROWS FETCH NEXT @p2 ROWS ONLY" {
 			t.Errorf("SQL = %q", got)
 		}
 	})
 	t.Run("order by fallback", func(t *testing.T) {
 		b := newStackBuilder(sqlserver.Open("dsn")).add(OrderBy{}, Limit{N: 5})
 		got, _ := b.build()
-		if got != "ORDER BY (SELECT NULL) OFFSET ? ROWS FETCH NEXT ? ROWS ONLY" {
+		if got != "ORDER BY (SELECT NULL) OFFSET @p1 ROWS FETCH NEXT @p2 ROWS ONLY" {
 			t.Errorf("SQL = %q", got)
 		}
 	})

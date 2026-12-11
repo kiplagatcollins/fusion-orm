@@ -48,31 +48,37 @@ func TestNewDialectsDryRunInsert(t *testing.T) {
 		name string
 		d    dialect.Dialector
 		want string
+		vars int
 	}{
 		{
 			"mysql",
 			mysql.Open("user:pass@tcp(localhost:3306)/db"),
 			"INSERT INTO `dialect_users` (`email`, `name`) VALUES (?, ?)",
+			2,
 		},
 		{
 			"tidb",
 			tidb.Open("user:pass@tcp(localhost:4000)/db"),
 			"INSERT INTO `dialect_users` (`email`, `name`) VALUES (?, ?)",
+			2,
 		},
 		{
 			"sqlserver",
 			sqlserver.Open("sqlserver://user:pass@localhost?database=db"),
-			"INSERT INTO [dialect_users] ([email], [name]) VALUES (?, ?)",
+			"INSERT INTO [dialect_users] ([email], [name]) OUTPUT INSERTED.[id] VALUES (@p1, @p2)",
+			2,
 		},
 		{
 			"gaussdb",
 			gaussdb.Open("host=localhost user=u dbname=db"),
 			`INSERT INTO "dialect_users" ("email", "name") VALUES ($1, $2) RETURNING "id"`,
+			2,
 		},
 		{
 			"oracle",
 			oracle.Open("oracle://user:pass@localhost:1521/svc"),
-			`INSERT INTO "dialect_users" ("email", "name") VALUES (:1, :2)`,
+			`INSERT INTO "dialect_users" ("email", "name") VALUES (:1, :2) RETURNING "id" INTO :3`,
+			3,
 		},
 	}
 	for _, tc := range tests {
@@ -85,8 +91,8 @@ func TestNewDialectsDryRunInsert(t *testing.T) {
 			if got := string(tx.Statement.SQL); got != tc.want {
 				t.Errorf("SQL = %q, want %q", got, tc.want)
 			}
-			if len(tx.Statement.Vars) != 2 {
-				t.Errorf("vars = %v", tx.Statement.Vars)
+			if len(tx.Statement.Vars) != tc.vars {
+				t.Errorf("vars = %v, want %d", tx.Statement.Vars, tc.vars)
 			}
 		})
 	}
@@ -129,7 +135,7 @@ func TestPaginationDryRun(t *testing.T) {
 		{
 			"sqlserver",
 			sqlserver.Open("sqlserver://user:pass@localhost?database=db"),
-			"SELECT * FROM [dialect_users] WHERE name = ? ORDER BY id OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
+			"SELECT * FROM [dialect_users] WHERE name = @p1 ORDER BY id OFFSET @p2 ROWS FETCH NEXT @p3 ROWS ONLY",
 		},
 		{
 			"oracle",

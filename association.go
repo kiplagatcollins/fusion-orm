@@ -215,7 +215,7 @@ func (a *Association) createRecord(value any, table *schema.Table) error {
 	case pkSet:
 		// The child already exists: update it by primary key instead of
 		// inserting a duplicate row (GORM #6119 class).
-		res = tx.Where(pk.DBName+" = ?", pkValue).Updates(value)
+		res = tx.Where(quoteIdentifier(tx, pk.DBName)+" = ?", pkValue).Updates(value)
 	default:
 		res = tx.Create(value)
 	}
@@ -313,8 +313,8 @@ func (a *Association) Delete(values ...any) error {
 				tx := a.db.Session(&Session{NewDB: true}).getInstance()
 				tx.Statement.Table = spec.table
 				tx.Statement.AddClause(clause.Delete{Table: spec.table})
-				appendWhere(tx, spec.fkCol+" = ?", sourceKey)
-				appendWhere(tx, spec.refCol+" = ?", key)
+				appendWhere(tx, quoteIdentifier(tx, spec.fkCol)+" = ?", sourceKey)
+				appendWhere(tx, quoteIdentifier(tx, spec.refCol)+" = ?", key)
 				tx.Statement.BuildClauses()
 				if err := tx.Exec(string(tx.Statement.SQL), tx.Statement.Vars...).Error; err != nil {
 					a.fail(err)
@@ -346,7 +346,7 @@ func (a *Association) Delete(values ...any) error {
 				}
 				pk := primaryField(table)
 				if err := a.db.Session(&Session{NewDB: true}).
-					Where(pk.DBName+" = ?", key).Delete(reflect.New(table.Type).Interface()).Error; err != nil {
+					Where(quoteIdentifier(a.db, pk.DBName)+" = ?", key).Delete(reflect.New(table.Type).Interface()).Error; err != nil {
 					a.fail(err)
 					return err
 				}
@@ -374,7 +374,7 @@ func (a *Association) Clear() error {
 		tx := a.db.Session(&Session{NewDB: true}).getInstance()
 		tx.Statement.Table = spec.table
 		tx.Statement.AddClause(clause.Delete{Table: spec.table})
-		appendWhere(tx, spec.fkCol+" = ?", sourceKey)
+		appendWhere(tx, quoteIdentifier(tx, spec.fkCol)+" = ?", sourceKey)
 		tx.Statement.BuildClauses()
 		if err := tx.Exec(string(tx.Statement.SQL), tx.Statement.Vars...).Error; err != nil {
 			a.fail(err)
@@ -400,10 +400,10 @@ func (a *Association) Clear() error {
 			Column: field.DBName,
 			Value:  clause.Expr("?", reflect.Zero(fieldAt(a.source, a.rel.Reference.Index).Type()).Interface()),
 		}}})
-		appendWhere(tx, field.DBName+" = ?", sourceKey)
+		appendWhere(tx, quoteIdentifier(tx, field.DBName)+" = ?", sourceKey)
 		if a.rel.Polymorphic {
 			column := a.db.NamingStrategy.ColumnName("", a.rel.PolymorphicValue+"_type")
-			appendWhere(tx, column+" = ?", a.rel.PolymorphicValue)
+			appendWhere(tx, quoteIdentifier(tx, column)+" = ?", a.rel.PolymorphicValue)
 		}
 		tx.Statement.BuildClauses()
 		if err := tx.Exec(string(tx.Statement.SQL), tx.Statement.Vars...).Error; err != nil {

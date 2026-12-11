@@ -70,7 +70,7 @@ func primaryField(table *schema.Table) *schema.Field {
 // item ("a = ? AND b = ?") plus the bound values. It reports false when the
 // table has no primary key or any PK field is zero, so callers fall back to
 // insert semantics instead of matching a partial key.
-func pkCondition(table *schema.Table, item reflect.Value) (string, []any, bool) {
+func pkCondition(db *DB, table *schema.Table, item reflect.Value) (string, []any, bool) {
 	pks := pkFields(table)
 	if len(pks) == 0 {
 		return "", nil, false
@@ -82,7 +82,7 @@ func pkCondition(table *schema.Table, item reflect.Value) (string, []any, bool) 
 		if !fv.IsValid() || pk.IsZero(fv) {
 			return "", nil, false
 		}
-		cols = append(cols, pk.DBName+" = ?")
+		cols = append(cols, quoteIdentifier(db, pk.DBName)+" = ?")
 		vars = append(vars, fv.Interface())
 	}
 	return strings.Join(cols, " AND "), vars, true

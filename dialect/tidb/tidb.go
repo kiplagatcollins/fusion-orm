@@ -35,3 +35,23 @@ func (d *Dialector) Translate(err error) error {
 	}
 	return err
 }
+
+// TableExistsQuery implements dialect.CatalogQueries by forwarding to the
+// embedded MySQL dialector. Embedding the Dialector interface promotes only
+// that interface's methods, so optional capabilities such as CatalogQueries
+// must be forwarded explicitly or the migrator falls back to PostgreSQL's
+// current_schema() (which TiDB does not have).
+func (d *Dialector) TableExistsQuery() string {
+	if c, ok := d.Dialector.(dialect.CatalogQueries); ok {
+		return c.TableExistsQuery()
+	}
+	return ""
+}
+
+// ColumnsQuery implements dialect.CatalogQueries.
+func (d *Dialector) ColumnsQuery() string {
+	if c, ok := d.Dialector.(dialect.CatalogQueries); ok {
+		return c.ColumnsQuery()
+	}
+	return ""
+}

@@ -46,6 +46,7 @@ func (d *Dialector) Features() feature.Feature {
 		feature.SelectExists |
 		feature.CompositeIn |
 		feature.GeneratedIdentity |
+		feature.ReturningInto |
 		feature.FKDefaultOnAction |
 		feature.OracleTypes
 }

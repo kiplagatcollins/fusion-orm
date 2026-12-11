@@ -10,6 +10,24 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 New releases are also published on
 [GitHub Releases](https://github.com/kiplagatcollins/fusion-orm/releases).
 
+## [0.5.1] - 2026-12-10
+
+Fixes from a live integration run across MySQL, MariaDB, TiDB, SQL Server,
+GaussDB, and Oracle.
+
+### Fixed
+
+- `Create` populates generated keys on MySQL/TiDB (`LastInsertId`), SQL
+  Server (`OUTPUT INSERTED`), and Oracle (`RETURNING ... INTO`).
+- SQL Server uses `@pN` placeholders; TiDB forwards MySQL catalog queries;
+  GaussDB no longer advertises `ON CONFLICT`.
+- Strings use sized `VARCHAR`/`NVARCHAR`/`VARCHAR2` so unique indexes work;
+  MySQL timestamp defaults carry fractional precision; SQL Server maps
+  `TIMESTAMP` to `DATETIME2`.
+- Oracle inserts one row per statement, many-to-many preloads coerce
+  driver-scanned keys, and internal primary-key lookups are quoted.
+- Errors during generated-key retrieval are no longer swallowed.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
